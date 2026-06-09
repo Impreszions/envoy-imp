@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENVOY — Complete Platform Reference v1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#0d0f14; --ink2:#161a22; --ink3:#1e2330;
+  --rule:#252d3d; --rule2:#2e3a50; --muted:#5a6580;
+  --fog:#8492a6; --silver:#b0bccf; --snow:#e4eaf4;
+  --page:#f7f8fb; --white:#ffffff;
+  --envoy:#2458d4; --envoy-l:#e8f0fe; --envoy-d:#1a3fa0;
+  --indiana:#d97706; --indiana-l:#fef3c7;
+  --amb:#059669; --amb-l:#d1fae5;
+  --auth:#7c3aed; --auth-l:#ede9fe;
+  --billing:#be185d; --billing-l:#fce7f3;
+  --infra:#475569; --infra-l:#f1f5f9;
+  --gate:#0891b2; --gate-l:#cffafe;
+  --contabo:#f59e0b; --contabo-l:#fffbeb;
+  --serif:'Instrument Serif',Georgia,serif;
+  --mono:'DM Mono',monospace;
+  --sans:'DM Sans',sans-serif;
+  --sidebar:240px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:14px}
+body{background:var(--page);color:var(--ink);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased}
+
+/* ── SIDEBAR ── */
+.sidebar{position:fixed;top:0;left:0;width:var(--sidebar);height:100vh;background:var(--ink);overflow-y:auto;z-index:100;display:flex;flex-direction:column}
+.sidebar::-webkit-scrollbar{width:3px}.sidebar::-webkit-scrollbar-track{background:transparent}.sidebar::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:2px}
+.sb-brand{padding:22px 20px 16px;border-bottom:1px solid var(--rule)}
+.sb-brand-name{font-family:var(--serif);font-size:22px;color:white;letter-spacing:.01em}
+.sb-brand-name em{color:var(--envoy);font-style:normal}
+.sb-brand-tag{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.sb-version{font-family:var(--mono);font-size:9px;color:var(--rule2);margin-top:2px}
+.sb-section{padding:10px 0 2px}
+.sb-section-label{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 20px;margin-bottom:4px}
+.sb-link{display:flex;align-items:center;gap:8px;padding:6px 20px;font-size:12px;color:var(--silver);text-decoration:none;border-left:2px solid transparent;transition:all .15s;cursor:pointer}
+.sb-link:hover{color:white;background:var(--ink2)}
+.sb-link.active{color:white;border-left-color:var(--envoy);background:rgba(36,88,212,.12)}
+.sb-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.sb-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.8}
+
+/* ── MAIN ── */
+.main{margin-left:var(--sidebar)}
+
+/* ── HERO ── */
+.hero{background:var(--ink);padding:64px 72px 56px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-80px;right:-80px;width:500px;height:500px;background:radial-gradient(circle,rgba(36,88,212,.12) 0%,transparent 65%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-60px;left:200px;width:300px;height:300px;background:radial-gradient(circle,rgba(5,150,105,.06) 0%,transparent 65%);pointer-events:none}
+.hero-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--envoy);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.hero-eyebrow::before{content:'';width:28px;height:1px;background:var(--envoy)}
+.hero-title{font-family:var(--serif);font-size:clamp(36px,4.5vw,58px);color:white;line-height:1.08;margin-bottom:18px;max-width:680px}
+.hero-title em{color:var(--envoy);font-style:italic}
+.hero-subtitle{font-size:15px;color:var(--silver);max-width:580px;line-height:1.75;margin-bottom:36px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:32px}
+.hero-stat-num{font-family:var(--serif);font-size:32px;color:white;line-height:1}
+.hero-stat-label{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:.04em}
+.hero-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px;padding-top:32px;border-top:1px solid var(--rule)}
+.hero-badge{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--rule2);color:var(--fog);letter-spacing:.04em}
+
+/* ── CONTENT ── */
+.content{padding:0 72px 80px;max-width:1080px}
+.section{padding-top:64px}
+.section-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid var(--ink3)}
+.section-num{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:5px;min-width:28px;flex-shrink:0}
+.section-title{font-family:var(--serif);font-size:30px;color:var(--ink);line-height:1.15}
+.section-sub{font-family:var(--mono);font-size:11px;color:var(--fog);margin-top:5px}
+.section-badge{margin-left:auto;flex-shrink:0;font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;letter-spacing:.06em;height:fit-content;margin-top:4px}
+.divider{border:none;border-top:1px solid var(--snow);margin:44px 0 0}
+code{font-family:var(--mono);font-size:11px;background:#eef1f7;padding:2px 6px;border-radius:3px;color:var(--envoy);border:1px solid #dde3ef}
+
+/* ── CALLOUTS ── */
+.callout{border-left:3px solid;border-radius:0 8px 8px 0;padding:14px 18px;margin:16px 0;font-size:13px;line-height:1.7}
+.callout-title{font-weight:600;margin-bottom:5px;font-size:13px;display:flex;align-items:center;gap:7px}
+.c-blue{border-color:var(--envoy);background:var(--envoy-l);color:#1e3a8a}
+.c-green{border-color:var(--amb);background:var(--amb-l);color:#064e3b}
+.c-amber{border-color:var(--indiana);background:var(--indiana-l);color:#78350f}
+.c-purple{border-color:var(--auth);background:var(--auth-l);color:#4c1d95}
+.c-red{border-color:var(--billing);background:var(--billing-l);color:#881337}
+.c-gray{border-color:var(--infra);background:var(--infra-l);color:#1e293b}
+
+/* ── PRINCIPLE CARDS ── */
+.card-grid{display:grid;gap:14px;margin:16px 0}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:1fr 1fr 1fr 1fr}
+.card{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.card-icon{font-size:20px;margin-bottom:10px}
+.card-title{font-family:var(--sans);font-weight:600;font-size:13px;color:var(--ink);margin-bottom:6px}
+.card-body{font-size:12px;color:var(--fog);line-height:1.6}
+.card-body code{font-size:11px}
+.acc-envoy::before{background:var(--envoy)}
+.acc-indiana::before{background:var(--indiana)}
+.acc-amb::before{background:var(--amb)}
+.acc-auth::before{background:var(--auth)}
+.acc-billing::before{background:var(--billing)}
+.acc-infra::before{background:var(--infra)}
+.acc-gate::before{background:var(--gate)}
+.acc-gray::before{background:var(--fog)}
+
+/* ── TABLES ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:14px 0}
+.tbl th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;padding:9px 12px;border-bottom:2px solid var(--ink);background:var(--ink);color:var(--silver)}
+.tbl td{padding:10px 12px;border-bottom:1px solid #e8edf5;vertical-align:top;line-height:1.5}
+.tbl tr:hover td{background:#f8faff}
+.tbl tr:last-child td{border-bottom:none}
+.tbl-name{font-weight:600;color:var(--ink);font-size:13px}
+.tbl-path{font-family:var(--mono);font-size:11px;color:var(--envoy);margin-top:2px}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid transparent}
+
+/* ── LAYERS ── */
+.layer-stack{display:flex;flex-direction:column;gap:3px;margin:16px 0}
+.layer{display:flex;align-items:stretch;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;background:white;min-height:58px}
+.layer-label{width:150px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;padding:10px 14px;font-family:var(--mono);font-size:11px;font-weight:500;color:white;line-height:1.4}
+.layer-label span{font-size:9px;opacity:.6;margin-top:2px}
+.layer-items{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px}
+.layer-item{font-size:12px;padding:3px 9px;border-radius:4px;border:1px solid #e2e8f0;background:#f8faff;color:var(--ink2)}
+.layer-note{font-size:11px;color:var(--fog);font-style:italic;width:100%;margin-top:4px}
+
+/* ── FLOW BLOCKS ── */
+.flow-block{background:var(--ink);border-radius:10px;padding:20px 24px;margin:12px 0}
+.flow-title{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.flow-steps{display:flex;flex-direction:column;gap:7px}
+.flow-step{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--silver);font-family:var(--mono)}
+.flow-num{width:20px;height:20px;border-radius:50%;background:var(--rule2);color:var(--silver);font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.flow-text{flex:1;line-height:1.55}
+.flow-text strong{color:white;font-weight:500}
+
+/* ── BOUNDARY CARDS ── */
+.bcard{border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:white;margin-bottom:8px}
+.bcard-head{padding:10px 14px;font-size:12px;font-weight:600;color:white;display:flex;align-items:center;gap:8px}
+.bcard-body{padding:12px 14px}
+.brule{display:flex;gap:8px;font-size:12px;color:var(--fog);margin-bottom:7px;line-height:1.45;align-items:flex-start}
+.brule::before{content:'→';color:var(--rule2);flex-shrink:0;margin-top:1px}
+.brule code{font-size:11px}
+.brule strong{color:var(--ink);font-weight:500}
+
+/* ── RISK ROWS ── */
+.risk-table{background:white;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:14px 0}
+.risk-row{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #eef2f8;align-items:flex-start}
+.risk-row:last-child{border-bottom:none}
+.sev{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;flex-shrink:0;font-weight:600;letter-spacing:.04em;margin-top:2px}
+.sev-h{background:#fee2e2;color:#991b1b}
+.sev-m{background:#fef3c7;color:#92400e}
+.sev-l{background:#d1fae5;color:#065f46}
+.risk-title{font-weight:600;font-size:13px;color:var(--ink);margin-bottom:3px}
+.risk-mit{font-size:12px;color:var(--fog);line-height:1.55}
+
+/* ── ROADMAP ── */
+.rm-table{background:white;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:14px 0}
+.rm-row{display:flex;gap:16px;padding:14px 18px;border-bottom:1px solid #eef2f8;align-items:flex-start}
+.rm-row:last-child{border-bottom:none}
+.rm-phase{width:90px;flex-shrink:0}
+.rm-phase-label{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.rm-phase-time{font-size:11px;color:var(--fog);margin-top:2px}
+.rm-title{font-weight:600;font-size:14px;color:var(--ink);margin-bottom:5px}
+.rm-desc{font-size:12px;color:var(--fog);line-height:1.6;margin-bottom:7px}
+.rm-pills{display:flex;flex-wrap:wrap;gap:5px}
+.rm-pill{font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:4px;border:1px solid #e2e8f0;color:var(--fog)}
+
+/* ── STAGE CARDS ── */
+.stage-grid{display:grid;gap:12px;margin:16px 0}
+.stage-card{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:white}
+.stage-head{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eef2f8}
+.stage-head-left{}
+.stage-badge{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid;font-weight:500}
+.stage-name{font-size:15px;font-weight:600;color:var(--ink);margin-top:4px}
+.stage-cost{font-family:var(--mono);font-size:12px;color:var(--fog)}
+.stage-body{padding:14px 18px}
+.stage-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.stage-col-title{font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--fog);margin-bottom:8px}
+.stage-item{font-size:12px;color:var(--fog);margin-bottom:5px;display:flex;gap:6px;line-height:1.4}
+.stage-item::before{content:'·';color:var(--silver);flex-shrink:0}
+.stage-item code{font-size:11px}
+.stage-note{font-size:12px;color:var(--fog);line-height:1.6;padding-top:10px;border-top:1px solid #eef2f8;margin-top:10px}
+
+/* ── TECH PILLS ── */
+.tech-section{margin:14px 0}
+.tech-row{margin-bottom:12px}
+.tech-row-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fog);margin-bottom:7px}
+.tech-pills{display:flex;flex-wrap:wrap;gap:7px}
+.tech-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:6px;border:1px solid #e2e8f0;background:white;font-size:12px;font-weight:500;color:var(--ink)}
+.tech-pill-note{font-size:11px;font-weight:400;color:var(--fog)}
+.tp-envoy{border-color:#b5d0f5;background:#f0f6ff;color:#1e3a8a}
+.tp-green{border-color:#a7d7bc;background:#f0fdf4;color:#14532d}
+.tp-amber{border-color:#f0c57a;background:#fffbeb;color:#78350f}
+.tp-purple{border-color:#c4b5fd;background:#f5f3ff;color:#4c1d95}
+.tp-gray{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+
+/* ── DEP MATRIX ── */
+.dep-wrap{overflow-x:auto;margin:14px 0}
+.dep-tbl{border-collapse:collapse;font-size:11px;font-family:var(--mono);min-width:100%}
+.dep-tbl th,.dep-tbl td{border:1px solid #e2e8f0;padding:6px 8px;text-align:center;white-space:nowrap}
+.dep-tbl th{background:var(--ink);color:var(--silver);font-size:10px}
+.dep-tbl td:first-child{text-align:left;font-weight:500;background:#f8faff;color:var(--ink2)}
+.dep-y{background:#d1fae5;color:#065f46;font-weight:600}
+.dep-a{background:#fef3c7;color:#92400e;font-weight:600}
+.dep-n{background:white;color:#e2e8f0}
+
+/* ── PROVIDER COMPARISON ── */
+.provider-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:14px 0}
+.pcard{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:14px}
+.pcard.rec{border:2px solid var(--envoy)}
+.pcard-name{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.pcard-sub{font-family:var(--mono);font-size:10px;color:var(--fog);margin-bottom:10px}
+.score-row{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.score-lbl{font-size:11px;color:var(--fog);width:86px;flex-shrink:0}
+.score-bar-wrap{flex:1;height:4px;background:#f1f5f9;border-radius:2px;overflow:hidden}
+.score-bar{height:4px;border-radius:2px}
+.sb-green{background:#10b981}.sb-blue{background:#3b82f6}.sb-amber{background:#f59e0b}.sb-red{background:#ef4444}
+.score-val{font-size:10px;font-family:var(--mono);color:var(--fog);width:22px;text-align:right;flex-shrink:0}
+.pcard-note{font-size:11px;color:var(--fog);margin-top:9px;padding-top:8px;border-top:1px solid #f1f5f9;line-height:1.5}
+
+/* ── TEAM WORKFLOW ── */
+.branch-stack{display:flex;flex-direction:column;gap:5px;margin:12px 0}
+.branch{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:7px;border:1px solid #e2e8f0;font-size:12px}
+.branch-name{font-family:var(--mono);font-size:11px;font-weight:500;min-width:200px;flex-shrink:0}
+.b-main{background:#f0fdf4;border-color:#bbf7d0}.b-main .branch-name{color:#166534}
+.b-feat{background:#f0f6ff;border-color:#bfdbfe}.b-feat .branch-name{color:#1d4ed8}
+.b-fix{background:#fff7ed;border-color:#fed7aa}.b-fix .branch-name{color:#9a3412}
+.branch-desc{color:var(--fog)}
+
+/* ── CODE BLOCK ── */
+.code-block{background:var(--ink);border-radius:8px;padding:16px 20px;margin:12px 0;overflow-x:auto}
+.code-block pre{font-family:var(--mono);font-size:12px;color:#94a3b8;line-height:1.75;white-space:pre}
+.code-block pre .dir{color:#7dd3fc}
+.code-block pre .cmt{color:#334155}
+.code-block pre .hi{color:#86efac}
+
+/* ── SLICE GRID ── */
+.slice-grid{display:grid;grid-template-columns:110px 1fr;gap:2px;margin:14px 0;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0}
+.slice-label{background:var(--ink2);color:var(--silver);font-family:var(--mono);font-size:10px;padding:9px 11px;display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+.slice-cells{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;border-bottom:1px solid #e2e8f0}
+.slice-cells:last-child{border-bottom:none}
+.slice-cell{padding:8px 9px;font-size:11px;color:var(--fog);background:white;text-align:center;line-height:1.35}
+.sc-filled{color:var(--ink2);font-weight:500;background:#f0f6ff}
+.sc-ai{background:#f0fdf4;color:#065f46;font-weight:500}
+.slice-hdr{background:var(--ink);color:var(--muted);font-family:var(--mono);font-size:10px;padding:8px 9px;text-align:center;font-weight:500;letter-spacing:.04em}
+
+/* ── SCROLLSPY ── */
+@media(max-width:768px){.sidebar{display:none}.main{margin-left:0}.hero,.content{padding-left:24px;padding-right:24px}}
+p{margin-bottom:10px;line-height:1.75;color:var(--ink);opacity:.85}
+p:last-child{margin-bottom:0}
+strong{font-weight:600;color:var(--ink);opacity:1}
+</style>
+</head>
+<body>
+<!-- ══ SIDEBAR ══ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-name"><em>ENVOY</em> Platform</div>
+    <div class="sb-brand-tag">Complete Architecture Reference</div>
+    <div class="sb-version">v1.0 · June 2026 · Confidential</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Overview</div>
+    <a class="sb-link active" href="#overview"><span class="sb-dot" style="background:#6b7794"></span>Architecture Thesis</a>
+    <a class="sb-link" href="#principles"><span class="sb-dot" style="background:#6b7794"></span>Core Principles</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Architecture</div>
+    <a class="sb-link" href="#monolith"><span class="sb-dot" style="background:var(--envoy)"></span>Modular Monolith</a>
+    <a class="sb-link" href="#modules"><span class="sb-dot" style="background:var(--envoy)"></span>Module Boundaries</a>
+    <a class="sb-link" href="#layers"><span class="sb-dot" style="background:var(--envoy)"></span>Clean Architecture</a>
+    <a class="sb-link" href="#slices"><span class="sb-dot" style="background:var(--envoy)"></span>Vertical Slices</a>
+    <a class="sb-link" href="#codebase"><span class="sb-dot" style="background:var(--envoy)"></span>Codebase Layout</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Products</div>
+    <a class="sb-link" href="#indiana"><span class="sb-dot" style="background:var(--indiana)"></span>Indiana</a>
+    <a class="sb-link" href="#ambassadors"><span class="sb-dot" style="background:var(--amb)"></span>Ambassadors</a>
+    <a class="sb-link" href="#auth"><span class="sb-dot" style="background:var(--auth)"></span>Identity &amp; Auth</a>
+    <a class="sb-link" href="#billing"><span class="sb-dot" style="background:var(--billing)"></span>Billing</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Infrastructure</div>
+    <a class="sb-link" href="#data"><span class="sb-dot" style="background:var(--infra)"></span>Data Architecture</a>
+    <a class="sb-link" href="#ai-layer"><span class="sb-dot" style="background:var(--amb)"></span>AI Layer</a>
+    <a class="sb-link" href="#multitenancy"><span class="sb-dot" style="background:var(--auth)"></span>Multi-tenancy</a>
+    <a class="sb-link" href="#flows"><span class="sb-dot" style="background:var(--gate)"></span>Key Data Flows</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Technology</div>
+    <a class="sb-link" href="#techstack"><span class="sb-dot" style="background:var(--envoy)"></span>Technology Stack</a>
+    <a class="sb-link" href="#hosting"><span class="sb-dot" style="background:var(--infra)"></span>Hosting Options</a>
+    <a class="sb-link" href="#devstages"><span class="sb-dot" style="background:var(--amb)"></span>Dev Stages 1a–1b</a>
+    <a class="sb-link" href="#staging"><span class="sb-dot" style="background:var(--contabo)"></span>Stage 2 Staging</a>
+    <a class="sb-link" href="#production"><span class="sb-dot" style="background:var(--gate)"></span>Stage 3 Production</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Team</div>
+    <a class="sb-link" href="#team"><span class="sb-dot" style="background:var(--auth)"></span>Team Workflow</a>
+    <a class="sb-link" href="#claudecode"><span class="sb-dot" style="background:var(--amb)"></span>Claude Code Setup</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-label">Delivery</div>
+    <a class="sb-link" href="#risks"><span class="sb-dot" style="background:var(--billing)"></span>Risks &amp; Mitigations</a>
+    <a class="sb-link" href="#roadmap"><span class="sb-dot" style="background:var(--envoy)"></span>Build Roadmap</a>
+  </div>
+  <div class="sb-footer">
+    ENVOY Platform · Internal Only<br>
+    Do not distribute externally<br>
+    Generated June 2026
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+<!-- HERO -->
+<div class="hero" id="top">
+  <div class="hero-eyebrow">ENVOY Platform · Architecture Reference · v1.0</div>
+  <h1 class="hero-title">Built to <em>evolve</em> with AI.<br>Designed to last.</h1>
+  <p class="hero-subtitle">The complete technical reference for the ENVOY platform — covering architecture decisions, module design, technology stack, hosting strategy, development workflow, and everything your team needs to start building with Claude Code today.</p>
+  <div class="hero-meta">
+    <div><div class="hero-stat-num">2</div><div class="hero-stat-label">products · Indiana + Ambassadors</div></div>
+    <div><div class="hero-stat-num">7</div><div class="hero-stat-label">modules · bounded domains</div></div>
+    <div><div class="hero-stat-num">40+</div><div class="hero-stat-label">system components</div></div>
+    <div><div class="hero-stat-num">4</div><div class="hero-stat-label">auth providers</div></div>
+    <div><div class="hero-stat-num">5</div><div class="hero-stat-label">data stores</div></div>
+    <div><div class="hero-stat-num">4</div><div class="hero-stat-label">infra stages</div></div>
+  </div>
+  <div class="hero-badges">
+    <span class="hero-badge">Modular Monolith</span>
+    <span class="hero-badge">Clean Architecture</span>
+    <span class="hero-badge">Vertical Slice Architecture</span>
+    <span class="hero-badge">AI-Native</span>
+    <span class="hero-badge">Multi-tenant</span>
+    <span class="hero-badge">TypeScript everywhere</span>
+    <span class="hero-badge">NestJS + Next.js</span>
+    <span class="hero-badge">PostgreSQL + PostGIS</span>
+    <span class="hero-badge">Cloudflare edge</span>
+    <span class="hero-badge">Claude Code ready</span>
+  </div>
+</div>
+
+<div class="content">
+<!-- ══ 01 ARCHITECTURE THESIS ══ -->
+<div class="section" id="overview">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <div><div class="section-title">Architecture Thesis</div><div class="section-sub">What kind of system ENVOY is, and why this architecture fits</div></div>
+    <span class="section-badge" style="background:var(--envoy-l);color:var(--envoy-d)">FOUNDATION</span>
+  </div>
+  <p>ENVOY is a <strong>multi-product, multi-tenant, AI-native platform</strong> with two distinct product surfaces — Indiana (gamification treasure hunts) and Digital Ambassadors (AI office automation agents) — delivered to two distinct client types: B2B company tenants with hierarchical staff workspaces, and individual B2C consumers. The architecture must serve these realities simultaneously without becoming a distributed systems nightmare before the first customer.</p>
+  <div class="callout c-blue"><div class="callout-title">The central architectural decision</div>ENVOY is built as a <strong>single deployable modular monolith</strong> — not microservices. Module boundaries are enforced at the compiler and linter level, not by network. This gives the team the organisational clarity of microservices at a fraction of the operational cost, and is specifically optimised for AI-assisted development with Claude Code. One repository, one deploy pipeline, zero distributed tracing overhead at launch.</div>
+  <div class="callout c-green"><div class="callout-title">Why not microservices?</div>Microservices fragment codebase context across repositories. Claude Code and similar agentic AI tools work within bounded context windows — a monolith with clear module boundaries gives agents a complete, coherent picture of any feature without context-switching between services. You also eliminate distributed tracing complexity, network latency, and cross-service transaction management before you have shipped v1. 42% of organisations are actively consolidating microservices back into modular monoliths in 2026, citing exactly this AI agent compatibility reason.</div>
+  <div class="callout c-amber"><div class="callout-title">The exit ramp is built in</div>Modules are designed with extraction in mind. If Indiana needs independent scaling at 10× load, it can be extracted into its own deployable with a single pipeline change — because domain boundaries are already enforced in code. The rule: build modular, scale by extraction only when a specific module has a proven, measured scaling bottleneck. Do not pre-optimise.</div>
+</div>
+
+<!-- ══ 02 PRINCIPLES ══ -->
+<hr class="divider">
+<div class="section" id="principles">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <div><div class="section-title">Core Architecture Principles</div><div class="section-sub">The rules every line of code must follow, human-written or AI-generated</div></div>
+  </div>
+  <div class="card-grid g3">
+    <div class="card acc-envoy"><div class="card-icon">🧱</div><div class="card-title">Dependency rule</div><div class="card-body">Source code dependencies must only point inward — toward the domain. Infrastructure, frameworks, and AI adapters depend on the domain; the domain depends on nothing external. If you find yourself importing an ORM class into a domain entity, the direction is wrong.</div></div>
+    <div class="card acc-auth"><div class="card-icon">🔒</div><div class="card-title">Tenant isolation first</div><div class="card-body">Every query, every data write, every AI call is scoped to a <code>tenant_id</code>. Cross-tenant data access is architecturally impossible — not just policy. Three independent isolation layers: application code, database row-level security, and JWT gateway validation must all fail simultaneously for a leak to occur.</div></div>
+    <div class="card acc-indiana"><div class="card-icon">🔪</div><div class="card-title">Vertical slice by feature</div><div class="card-body">Code is co-located by feature, not by layer. A feature's command, query, handler, validator, and tests all live in the same directory. Claude Code can understand and modify a complete feature by reading one folder — not navigating the entire codebase.</div></div>
+    <div class="card acc-amb"><div class="card-icon">🤖</div><div class="card-title">AI as infrastructure</div><div class="card-body">LLM calls, vector stores, and agent runtimes are infrastructure adapters — not domain logic. Swapping LLM providers never touches business rules. Prompts are versioned files in <code>ambassadors/prompts/</code>, never inline strings in code.</div></div>
+    <div class="card acc-gate"><div class="card-icon">📨</div><div class="card-title">Async by default</div><div class="card-body">Side effects — notifications, analytics, billing events — are published to the event bus. Services are decoupled. A slow notification service cannot make a hunt session fail. A billing webhook cannot block an ambassador response.</div></div>
+    <div class="card acc-billing"><div class="card-icon">🛡️</div><div class="card-title">Fail safely</div><div class="card-body">Ambassador LLM failures fall back to safe canned responses. Payment failures suspend access — they never silently swallow. Hunt session state is durable against connectivity loss and Valkey restarts. Every failure mode has a defined, tested fallback.</div></div>
+  </div>
+</div>
+
+<!-- ══ 03 MODULAR MONOLITH ══ -->
+<hr class="divider">
+<div class="section" id="monolith">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <div><div class="section-title">Modular Monolith Structure</div><div class="section-sub">One deployable · seven bounded domain contexts</div></div>
+    <span class="section-badge" style="background:var(--envoy-l);color:var(--envoy-d)">STRUCTURAL</span>
+  </div>
+  <p>ENVOY is structured as seven modules, each representing a bounded domain context. Modules communicate only through defined public contracts — never by directly importing internal types. This boundary is enforced by import linting that fails the CI build on violation.</p>
+  <table class="tbl">
+    <thead><tr><th>Module</th><th>Domain responsibility</th><th>Owns</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td><div class="tbl-name">Platform</div><div class="tbl-path">src/modules/platform/</div></td><td>Shared services available to all modules. User profiles, notifications, content management, media, search, analytics.</td><td>User record, notification templates, CMS content, media assets</td><td><span class="tag" style="background:var(--envoy-l);color:var(--envoy-d);border-color:#bfdbfe">core</span></td></tr>
+      <tr><td><div class="tbl-name">Identity</div><div class="tbl-path">src/modules/identity/</div></td><td>All authentication and authorisation. Multi-provider auth, tenant management, RBAC, SSO/SAML configuration.</td><td>User identities, tenants, roles, auth sessions, SSO configs</td><td><span class="tag" style="background:var(--auth-l);color:var(--auth);border-color:#c4b5fd">security</span></td></tr>
+      <tr><td><div class="tbl-name">Indiana</div><div class="tbl-path">src/modules/indiana/</div></td><td>The gamification treasure hunt product. Hunt lifecycle, clues, GPS validation, QR codes, photo submissions, gamification engine, teams.</td><td>Hunts, clues, sessions, submissions, leaderboards, teams, rewards</td><td><span class="tag" style="background:var(--indiana-l);color:var(--indiana);border-color:#fcd34d">product</span></td></tr>
+      <tr><td><div class="tbl-name">Ambassadors</div><div class="tbl-path">src/modules/ambassadors/</div></td><td>Digital AI agent products. Catalogue, configuration, agent runtime, MCP integrations, memory, guardrails, analytics.</td><td>Ambassador types, configurations, deployments, conversations, memory</td><td><span class="tag" style="background:var(--amb-l);color:var(--amb);border-color:#6ee7b7">product + AI</span></td></tr>
+      <tr><td><div class="tbl-name">Billing</div><div class="tbl-path">src/modules/billing/</div></td><td>Subscriptions, payments, plan entitlements, usage metering, invoice generation.</td><td>Plans, subscriptions, payment methods, invoices, usage records</td><td><span class="tag" style="background:var(--billing-l);color:var(--billing);border-color:#f9a8d4">commerce</span></td></tr>
+      <tr><td><div class="tbl-name">Gateway</div><div class="tbl-path">src/modules/gateway/</div></td><td>API entry point concerns. Routing, rate limiting, tenant context injection from JWT, WebSocket management.</td><td>Route definitions, middleware, WebSocket channels, rate-limit config</td><td><span class="tag" style="background:var(--gate-l);color:var(--gate);border-color:#67e8f9">edge</span></td></tr>
+      <tr><td><div class="tbl-name">Shared</div><div class="tbl-path">src/shared/</div></td><td>Cross-cutting primitives used by all modules. Value objects, base classes, typed event schemas, error hierarchy.</td><td>Shared domain primitives, event schemas, error types, utility types</td><td><span class="tag" style="background:var(--infra-l);color:var(--infra);border-color:#cbd5e1">kernel</span></td></tr>
+    </tbody>
+  </table>
+  <div class="callout c-purple"><div class="callout-title">Module boundary rule — enforced in CI</div>Module A can never import from <code>modules/B/internal/</code>. It can only consume what module B explicitly exports via <code>modules/B/index.ts</code>. A boundary violation fails the build. Cross-module side effects happen via the event bus only — never via direct function call across module boundaries. Changes to <code>src/shared/</code> require team review because they affect every module.</div>
+</div>
+
+<!-- ══ 04 MODULE DEPENDENCIES ══ -->
+<hr class="divider">
+<div class="section" id="modules">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <div><div class="section-title">Module Dependency Map</div><div class="section-sub">Who can call whom, and how — enforced by tooling</div></div>
+  </div>
+  <p><span style="color:var(--amb);font-weight:600;font-family:var(--mono)">SYNC</span> = direct function call within the same process. <span style="color:var(--indiana);font-weight:600;font-family:var(--mono)">ASYNC</span> = event bus only. Blank = no dependency allowed by architecture rules.</p>
+  <div class="dep-wrap">
+    <table class="dep-tbl">
+      <thead><tr><th style="text-align:left">Caller ↓ / Dependency →</th><th>Shared</th><th>Identity</th><th>Platform</th><th>Indiana</th><th>Ambassadors</th><th>Billing</th><th>Gateway</th></tr></thead>
+      <tbody>
+        <tr><td>Shared</td><td class="dep-n">—</td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td></tr>
+        <tr><td>Identity</td><td class="dep-y">SYNC</td><td class="dep-n">—</td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td></tr>
+        <tr><td>Platform</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-n">—</td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n"></td></tr>
+        <tr><td>Indiana</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-n">—</td><td class="dep-n"></td><td class="dep-a">ASYNC</td><td class="dep-n"></td></tr>
+        <tr><td>Ambassadors</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-n"></td><td class="dep-n">—</td><td class="dep-a">ASYNC</td><td class="dep-n"></td></tr>
+        <tr><td>Billing</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-a">ASYNC</td><td class="dep-n"></td><td class="dep-n"></td><td class="dep-n">—</td><td class="dep-n"></td></tr>
+        <tr><td>Gateway</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-y">SYNC</td><td class="dep-n">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ 05 CLEAN ARCH LAYERS ══ -->
+<hr class="divider">
+<div class="section" id="layers">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <div><div class="section-title">Clean Architecture Layers</div><div class="section-sub">Four concentric rings applied inside every module</div></div>
+    <span class="section-badge" style="background:var(--envoy-l);color:var(--envoy-d)">STRUCTURAL</span>
+  </div>
+  <p>Each of the seven modules applies clean architecture internally. Any developer or AI agent navigating any module will find exactly the same four-layer structure, making the entire codebase navigable without module-specific knowledge.</p>
+  <div class="layer-stack">
+    <div class="layer"><div class="layer-label" style="background:#1e3a5f"><strong>Domain</strong><span>innermost ring</span></div><div class="layer-items"><span class="layer-item">Entities</span><span class="layer-item">Value Objects</span><span class="layer-item">Domain Events</span><span class="layer-item">Domain Services</span><span class="layer-item">Aggregates</span><span class="layer-item">Repository Interfaces</span><div class="layer-note">Zero external dependencies. Pure business logic. No framework imports. Fully unit-testable in isolation. Domain never knows which database, LLM, or framework is running.</div></div></div>
+    <div class="layer"><div class="layer-label" style="background:#1a4731"><strong>Application</strong><span>use cases</span></div><div class="layer-items"><span class="layer-item">Command Handlers</span><span class="layer-item">Query Handlers</span><span class="layer-item">Use-Case Orchestrators</span><span class="layer-item">Application Services</span><span class="layer-item">Input/Output DTOs</span><span class="layer-item">Port Interfaces</span><div class="layer-note">Depends only on Domain. Orchestrates domain objects. Defines ports (interfaces) that infrastructure must implement. No direct framework or DB imports.</div></div></div>
+    <div class="layer"><div class="layer-label" style="background:#3b2b6e"><strong>Infrastructure</strong><span>adapters</span></div><div class="layer-items"><span class="layer-item">Repository Implementations</span><span class="layer-item">LLM Adapters</span><span class="layer-item">Vector Store Adapters</span><span class="layer-item">MCP Adapters</span><span class="layer-item">Payment Adapters</span><span class="layer-item">Email / Push Adapters</span><span class="layer-item">Cache Adapters</span><span class="layer-item">Event Bus Publisher</span><div class="layer-note">Implements the ports defined in Application. All external systems live here. Swapping LLM providers, payment processors, or databases = swap this layer only.</div></div></div>
+    <div class="layer"><div class="layer-label" style="background:#3d1515"><strong>Presentation</strong><span>outermost ring</span></div><div class="layer-items"><span class="layer-item">HTTP Controllers</span><span class="layer-item">WebSocket Handlers</span><span class="layer-item">Request Validators</span><span class="layer-item">Response Serialisers</span><span class="layer-item">Route Definitions</span><span class="layer-item">OpenAPI Annotations</span><div class="layer-note">Maps HTTP/WebSocket to use-case calls. Contains zero business logic. Depends on Application layer only. Thin translation layer.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ 06 VERTICAL SLICES ══ -->
+<hr class="divider">
+<div class="section" id="slices">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <div><div class="section-title">Vertical Slice Architecture</div><div class="section-sub">Features as the primary unit of code organisation</div></div>
+    <span class="section-badge" style="background:var(--indiana-l);color:var(--indiana)">ORGANISATIONAL</span>
+  </div>
+  <p>Within each module, code is organised by <strong>feature (vertical slice)</strong>, not by layer. Every slice contains all the layers it needs to implement one capability end-to-end. Below: five Indiana slices across all four clean architecture layers.</p>
+  <div class="slice-grid">
+    <div class="slice-label" style="background:var(--ink);font-weight:600">Layer / Feature</div>
+    <div class="slice-cells"><div class="slice-hdr">JoinHunt</div><div class="slice-hdr">CompleteClue</div><div class="slice-hdr">ScanQR</div><div class="slice-hdr">SubmitPhoto</div><div class="slice-hdr">ViewLeaderboard</div></div>
+    <div class="slice-label">Presentation</div>
+    <div class="slice-cells"><div class="slice-cell sc-filled">POST /hunts/:id/join</div><div class="slice-cell sc-filled">POST /clues/:id/complete</div><div class="slice-cell sc-filled">POST /qr/validate</div><div class="slice-cell sc-filled">POST /submissions</div><div class="slice-cell sc-filled">GET /leaderboard WS</div></div>
+    <div class="slice-label">Application</div>
+    <div class="slice-cells"><div class="slice-cell sc-filled">JoinHuntHandler</div><div class="slice-cell sc-filled">CompleteClueHandler</div><div class="slice-cell sc-filled">ValidateQRHandler</div><div class="slice-cell sc-filled">SubmitPhotoHandler</div><div class="slice-cell sc-filled">LeaderboardQuery</div></div>
+    <div class="slice-label">Domain</div>
+    <div class="slice-cells"><div class="slice-cell sc-filled">HuntSession entity</div><div class="slice-cell sc-filled">Clue + ClueAnswer</div><div class="slice-cell sc-filled">QRToken value obj</div><div class="slice-cell sc-filled">Submission entity</div><div class="slice-cell sc-filled">Leaderboard model</div></div>
+    <div class="slice-label">Infrastructure</div>
+    <div class="slice-cells"><div class="slice-cell sc-filled">SessionRepo + Cache</div><div class="slice-cell sc-filled">ClueRepo + EventBus</div><div class="slice-cell sc-filled">QRStore + GeoSvc</div><div class="slice-cell sc-ai">MediaSvc + AI Mod ✦</div><div class="slice-cell sc-filled">Cache sorted set</div></div>
+  </div>
+  <div class="callout c-green" style="margin-top:14px"><div class="callout-title">Why this matters for Claude Code</div>When you ask Claude Code to implement "photo submission", it reads one directory: <code>indiana/features/submit-photo/</code>. Every file needed — controller, handler, domain entity, infra adapter, tests — is right there. No cross-directory hunting. This is the single biggest productivity multiplier for AI-assisted development. Slices are also the natural unit for task assignment between team members.</div>
+</div>
+
+<!-- ══ 07 CODEBASE LAYOUT ══ -->
+<hr class="divider">
+<div class="section" id="codebase">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <div><div class="section-title">Codebase Directory Layout</div><div class="section-sub">The exact folder structure your team builds into</div></div>
+    <span class="section-badge" style="background:var(--amb-l);color:var(--amb)">IMPLEMENTATION</span>
+  </div>
+  <div class="code-block"><pre>
+<span class="dir">envoy/</span>
+<span class="cmt">├── CLAUDE.md                         ← Root context for Claude Code (required, write first)</span>
+<span class="cmt">├── .claude/</span>
+<span class="cmt">│   └── skills/                       ← Reusable Claude Code agent workflows (committed to Git)</span>
+<span class="dir">├── apps/</span>
+<span class="dir">│   ├── web-portal/</span>                  <span class="cmt">← B2C + B2B tenant portals (Next.js 15)</span>
+<span class="dir">│   ├── admin-console/</span>               <span class="cmt">← Internal ENVOY team CMS and admin</span>
+<span class="dir">│   └── indiana-mobile/</span>              <span class="cmt">← React Native + Expo mobile app</span>
+<span class="dir">├── src/</span>
+<span class="dir">│   ├── modules/</span>
+<span class="dir">│   │   ├── identity/</span>
+<span class="cmt">│   │   │   ├── CLAUDE.md             ← Module-scoped AI context</span>
+<span class="dir">│   │   │   ├── domain/</span>
+<span class="dir">│   │   │   ├── application/</span>
+<span class="dir">│   │   │   ├── infrastructure/</span>
+<span class="dir">│   │   │   ├── presentation/</span>
+<span class="dir">│   │   │   ├── features/</span>
+<span class="dir">│   │   │   │   ├── login-email/</span>
+<span class="dir">│   │   │   │   ├── login-social/</span>
+<span class="dir">│   │   │   │   ├── login-sso/</span>
+<span class="dir">│   │   │   │   ├── register/</span>
+<span class="dir">│   │   │   │   └── manage-tenant/</span>
+<span class="cmt">│   │   │   └── index.ts              ← Public contract ONLY — no internal types leak out</span>
+<span class="dir">│   │   │</span>
+<span class="dir">│   │   ├── indiana/</span>
+<span class="cmt">│   │   │   ├── CLAUDE.md</span>
+<span class="dir">│   │   │   ├── domain/</span>
+<span class="dir">│   │   │   ├── features/</span>
+<span class="dir">│   │   │   │   ├── create-hunt/</span>
+<span class="dir">│   │   │   │   ├── join-hunt/</span>
+<span class="dir">│   │   │   │   ├── complete-clue/</span>
+<span class="dir">│   │   │   │   ├── scan-qr/</span>
+<span class="dir">│   │   │   │   ├── submit-photo/</span>    <span class="cmt">← AI slice: media upload + moderation</span>
+<span class="dir">│   │   │   │   ├── view-leaderboard/</span>
+<span class="dir">│   │   │   │   ├── manage-team/</span>
+<span class="dir">│   │   │   │   └── complete-hunt/</span>
+<span class="cmt">│   │   │   └── index.ts</span>
+<span class="dir">│   │   │</span>
+<span class="dir">│   │   ├── ambassadors/</span>
+<span class="cmt">│   │   │   ├── CLAUDE.md</span>
+<span class="dir">│   │   │   ├── infrastructure/</span>
+<span class="dir">│   │   │   │   ├── llm/</span>             <span class="cmt">← LLM adapter (provider-agnostic port)</span>
+<span class="dir">│   │   │   │   ├── vector/</span>          <span class="cmt">← Vector store adapter (Qdrant)</span>
+<span class="dir">│   │   │   │   └── mcp/</span>             <span class="cmt">← MCP tool adapters</span>
+<span class="dir">│   │   │   ├── prompts/</span>             <span class="cmt">← Versioned prompt files — NEVER inline strings</span>
+<span class="dir">│   │   │   ├── features/</span>
+<span class="dir">│   │   │   │   ├── browse-catalogue/</span>
+<span class="dir">│   │   │   │   ├── activate-ambassador/</span>
+<span class="dir">│   │   │   │   ├── configure-ambassador/</span>
+<span class="dir">│   │   │   │   ├── send-message/</span>    <span class="cmt">← Core agent interaction slice</span>
+<span class="dir">│   │   │   │   ├── manage-memory/</span>
+<span class="dir">│   │   │   │   └── view-analytics/</span>
+<span class="cmt">│   │   │   └── index.ts</span>
+<span class="dir">│   │   │</span>
+<span class="dir">│   │   ├── billing/</span>
+<span class="dir">│   │   ├── platform/</span>
+<span class="dir">│   │   └── gateway/</span>
+<span class="dir">│   │</span>
+<span class="dir">│   └── shared/</span>
+<span class="dir">│       ├── domain/</span>                  <span class="cmt">← TenantId, UserId, Money value objects</span>
+<span class="dir">│       ├── events/</span>                  <span class="cmt">← Typed cross-module event schemas</span>
+<span class="dir">│       ├── errors/</span>                  <span class="cmt">← Error hierarchy</span>
+<span class="dir">│       └── utils/</span>
+<span class="dir">├── infra/</span>                           <span class="cmt">← Terraform IaC, Docker, CI/CD configs</span>
+<span class="dir">├── docker-compose.yml</span>               <span class="cmt">← Full local stack: Postgres, Valkey, Qdrant</span>
+<span class="dir">├── docker-compose.staging.yml</span>       <span class="cmt">← Contabo staging config</span>
+<span class="dir">└── docs/</span>
+<span class="dir">    ├── adr/</span>                         <span class="cmt">← Architecture Decision Records</span>
+<span class="dir">    └── api/</span>                         <span class="cmt">← OpenAPI specifications</span>
+  </pre></div>
+</div>
+<!-- ══ 08 INDIANA ══ -->
+<hr class="divider">
+<div class="section" id="indiana">
+  <div class="section-header">
+    <span class="section-num">08</span>
+    <div><div class="section-title">Indiana Module</div><div class="section-sub">Gamification · treasure hunts · mobile-first · physical + digital</div></div>
+    <span class="section-badge" style="background:var(--indiana-l);color:var(--indiana)">PRODUCT</span>
+  </div>
+  <p>Indiana is the gamification treasure hunt product. Players move through real-world locations, scan QR codes, use GPS, submit photos, and solve digital puzzles. The ENVOY team authors all hunt content — clients do not author hunts directly. B2B tenants use Indiana for corporate team-building events; B2C consumers use it for personal exploration.</p>
+  <div class="card-grid g2">
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--indiana)">Hunt lifecycle</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Draft</strong> — created by ENVOY team in Admin Console via Content Management</div>
+        <div class="brule"><strong>Published</strong> — visible to eligible users/tenants based on entitlement check</div>
+        <div class="brule"><strong>Active</strong> — a player or team has a live session in progress</div>
+        <div class="brule"><strong>Completed</strong> — all clues finished, rewards calculated and issued</div>
+        <div class="brule"><strong>Archived</strong> — closed to new sessions but full history preserved</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--indiana)">Challenge types</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>GPS proximity</strong> — mobile sends coordinates, Geo Service validates within configured radius (e.g. 20m)</div>
+        <div class="brule"><strong>QR scan</strong> — camera scans signed token, QR Service validates and prevents replay attacks</div>
+        <div class="brule"><strong>Photo submission</strong> — media upload, AI moderation pass, optional ENVOY team review queue</div>
+        <div class="brule"><strong>Digital puzzle</strong> — text or image answer, tolerant matching or exact token check</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--indiana)">Gamification rules</div>
+      <div class="bcard-body">
+        <div class="brule">Points awarded per clue — configurable per hunt by the ENVOY team</div>
+        <div class="brule">Speed bonus for completions under target time</div>
+        <div class="brule">Hint penalty deducted from clue points when hint is requested</div>
+        <div class="brule">Individual and team leaderboards, scoped to session or all-time</div>
+        <div class="brule">Completion rewards: prize codes, vouchers, certificates — extensible reward type registry</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--indiana)">Team play</div>
+      <div class="bcard-body">
+        <div class="brule">Team created by B2B tenant admin for corporate events, or by player with invite code</div>
+        <div class="brule">All team members share a single hunt session and clue progress state</div>
+        <div class="brule">Any member can complete a challenge on behalf of the whole team</div>
+        <div class="brule">In-hunt team chat via persistent WebSocket connection</div>
+        <div class="brule">Teams scored and ranked against other teams in the same event instance</div>
+      </div>
+    </div>
+  </div>
+  <div class="flow-block" style="margin-top:16px">
+    <div class="flow-title">Key data flow — player scans a physical QR code clue</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">Player aims camera → <strong>Indiana Mobile App</strong> reads QR image → extracts signed token string from QR data</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text">App sends <code>POST /qr/validate</code> with token + GPS coordinates → <strong>Gateway</strong> validates JWT, checks rate limit → routes to <strong>Indiana: ScanQR slice</strong></div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text"><strong>QR Service</strong> verifies token signature, confirms it has not been replayed, checks it matches the expected clue for this player's current session</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text"><strong>Geo Service</strong> validates player GPS coordinates are within configured radius of the clue's stored location in the Geospatial Store</div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text"><strong>CompleteClue handler</strong> advances session state, emits <code>clue.completed</code> domain event to Message Bus</div></div>
+      <div class="flow-step"><span class="flow-num">6</span><div class="flow-text"><strong>Gamification Engine</strong> consumes event → calculates points with any bonuses/penalties → updates leaderboard sorted set in Valkey Cache</div></div>
+      <div class="flow-step"><span class="flow-num">7</span><div class="flow-text"><strong>WebSocket Gateway</strong> pushes updated leaderboard to all connected players in the hunt session in real time</div></div>
+      <div class="flow-step"><span class="flow-num">8</span><div class="flow-text">If this was the final clue: <strong>Hunt Engine</strong> marks session complete → emits <code>hunt.completed</code> → Billing (metering), Notification (alert to player), and Gamification (rewards) all react independently via event bus</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 09 AMBASSADORS ══ -->
+<hr class="divider">
+<div class="section" id="ambassadors">
+  <div class="section-header">
+    <span class="section-num">09</span>
+    <div><div class="section-title">Ambassadors Module</div><div class="section-sub">AI agents · catalogue → configure → deploy → manage</div></div>
+    <span class="section-badge" style="background:var(--amb-l);color:var(--amb)">PRODUCT + AI</span>
+  </div>
+  <p>Ambassadors is the most architecturally novel module — it contains a full AI agent runtime built on clean architecture principles. The key discipline enforced throughout: LLM calls are infrastructure adapters. The domain model — what an ambassador is, what it is permitted to do, what its configuration means — is pure TypeScript with zero AI dependency.</p>
+  <div class="card-grid g2">
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Client journey</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Browse catalogue</strong> — discover available ambassador types, view capabilities and pricing</div>
+        <div class="brule"><strong>Activate</strong> — billing entitlement check, deployment record created, vector namespace provisioned</div>
+        <div class="brule"><strong>Configure</strong> — adjust persona, connect MCP tool integrations, upload knowledge base documents</div>
+        <div class="brule"><strong>Deploy</strong> — ambassador goes live, available to tenant staff or B2C user</div>
+        <div class="brule"><strong>Manage</strong> — view conversations, metrics, costs; pause, resume, or reconfigure at any time</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Agent runtime loop</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Receive message</strong> → Guardrails input check: prompt injection detection, scope classification</div>
+        <div class="brule"><strong>Memory retrieval</strong> → fetch conversation history from Valkey + RAG retrieval from vector store</div>
+        <div class="brule"><strong>Context assembly</strong> → system prompt + KB chunks + history + user message + tool schemas</div>
+        <div class="brule"><strong>LLM call</strong> → stream tokens back via WebSocket Gateway to client interface</div>
+        <div class="brule"><strong>Tool use</strong> → if LLM requests a tool call, MCP Layer executes it, result injected, loop continues</div>
+        <div class="brule"><strong>Output guardrails</strong> → content safety check, data leak scan, then store turn in memory</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">MCP integration layer</div>
+      <div class="bcard-body">
+        <div class="brule">ENVOY hosts built-in MCP servers: web search, calendar, email, document reader</div>
+        <div class="brule">Tenants register their own MCP connections: Slack, Google Workspace, HR systems, internal tools</div>
+        <div class="brule">Per-ambassador tool registry — only permitted tools are visible to the agent at runtime</div>
+        <div class="brule">OAuth tokens for external tool connections stored in Secret Management service</div>
+        <div class="brule">A2A (Agent-to-Agent) routing: one ambassador can delegate to a specialist ambassador for sub-tasks</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Guardrails model</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Input check</strong> — prompt injection detection, off-scope request classification before LLM sees message</div>
+        <div class="brule"><strong>Scope enforcement</strong> — agent may only call tools within its configured permission set</div>
+        <div class="brule"><strong>Output check</strong> — harmful content filter, confidential data leak detection after LLM responds</div>
+        <div class="brule"><strong>Escalation</strong> — detects when human handoff is required and routes to the configured escalation target</div>
+        <div class="brule">All guardrail decisions logged to Ambassador Analytics for compliance audit trail</div>
+      </div>
+    </div>
+  </div>
+  <div class="flow-block" style="margin-top:16px">
+    <div class="flow-title">Key data flow — user sends message to a deployed ambassador</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">User sends message → <strong>WebSocket Gateway</strong> (authenticated session, tenant_id injected from JWT claims)</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text"><strong>Guardrails (input)</strong> — prompt injection check, scope classification. On fail: safe rejection returned, incident logged to analytics</div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text"><strong>Memory Service</strong> — fetch conversation history from Valkey (short-term) + semantic search Qdrant (long-term KB chunks via RAG)</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text"><strong>Agent Runtime</strong> assembles context window: <code>[system prompt from config] + [KB chunks] + [conversation history] + [user message] + [tool schemas]</code></div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text"><strong>LLM Adapter</strong> (Anthropic API / Vercel AI SDK) calls Claude Sonnet. Streams tokens via WebSocket. If tool call requested → MCP Layer executes → result injected → model continues</div></div>
+      <div class="flow-step"><span class="flow-num">6</span><div class="flow-text"><strong>Guardrails (output)</strong> — content safety scan, data leak detection. Clean response streamed to user in real time</div></div>
+      <div class="flow-step"><span class="flow-num">7</span><div class="flow-text"><strong>Memory Service</strong> stores this turn. <strong>Ambassador Analytics</strong> records interaction: token count, tools used, latency, tenant_id, cost</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 10 IDENTITY & AUTH ══ -->
+<hr class="divider">
+<div class="section" id="auth">
+  <div class="section-header">
+    <span class="section-num">10</span>
+    <div><div class="section-title">Identity &amp; Auth Module</div><div class="section-sub">Four auth providers · five RBAC roles · full multi-tenancy</div></div>
+    <span class="section-badge" style="background:var(--auth-l);color:var(--auth)">SECURITY</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Auth provider</th><th>Used by</th><th>Protocol</th><th>Key notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Email + Password</strong></td><td>B2C consumers, B2B staff without SSO</td><td>Custom (bcrypt hash)</td><td>Email verification required. Progressive lockout on failed attempts. Optional TOTP MFA.</td></tr>
+      <tr><td><strong>Social OAuth</strong></td><td>B2C consumers</td><td>OAuth 2.0 PKCE</td><td>Google, Apple, LinkedIn. Account auto-linked if email matches existing record. Profile seeded from provider.</td></tr>
+      <tr><td><strong>SSO / SAML</strong></td><td>B2B tenant staff</td><td>SAML 2.0</td><td>Tenant admin configures their IdP (Azure AD, Okta, Google Workspace) once. Just-in-time provisioning. Group → role mapping.</td></tr>
+      <tr><td><strong>Service JWT</strong></td><td>Internal service calls</td><td>JWT RS256</td><td>Short-lived tokens with refresh rotation. Claims carry user_id, tenant_id, roles[], scope[].</td></tr>
+    </tbody>
+  </table>
+  <div class="callout c-purple"><div class="callout-title">JWT claim structure and gateway injection</div>Every JWT carries: <code>sub</code> (user_id) · <code>tid</code> (tenant_id, null for B2C personal accounts) · <code>roles[]</code> · <code>scope[]</code>. The API Gateway validates the token and injects <code>X-Tenant-Id</code> and <code>X-User-Id</code> headers on every downstream request. Internal services never re-validate tokens — they trust gateway-injected headers. This keeps auth logic in one place.</div>
+  <div class="card-grid g2" style="margin-top:14px">
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--auth)">RBAC roles</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Platform Admin</strong> — ENVOY team only. Full access across all tenants and all data.</div>
+        <div class="brule"><strong>Tenant Admin</strong> — company administrator. Full access within their own tenant only.</div>
+        <div class="brule"><strong>Tenant Staff</strong> — company employee. Uses ambassadors, joins team hunts. Limited config.</div>
+        <div class="brule"><strong>B2C Consumer</strong> — individual user. Personal subscription, personal ambassador usage.</div>
+        <div class="brule"><strong>Player</strong> — a user in an active Indiana hunt session. Scoped hunt-specific permissions.</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--auth)">Tenant data isolation</div>
+      <div class="bcard-body">
+        <div class="brule"><code>tenant_id</code> extracted from JWT on every request, injected as header by Gateway</div>
+        <div class="brule">Every DB query in a tenant-scoped module: <code>WHERE tenant_id = :tid</code> — enforced in every repository</div>
+        <div class="brule">Row-level security policy at Postgres layer as a second independent isolation check</div>
+        <div class="brule">Vector store embeddings namespaced by tenant_id — no cross-tenant similarity search possible</div>
+        <div class="brule">MCP tool connections scoped to tenant — agents cannot access other tenants' registered tools</div>
+        <div class="brule">B2C users get a personal pseudo-tenant — same isolation model, no org structure</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 11 BILLING ══ -->
+<hr class="divider">
+<div class="section" id="billing">
+  <div class="section-header">
+    <span class="section-num">11</span>
+    <div><div class="section-title">Billing &amp; Subscriptions Module</div><div class="section-sub">Plans · entitlements · metering · Stripe · invoicing</div></div>
+    <span class="section-badge" style="background:var(--billing-l);color:var(--billing)">COMMERCE</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Concept</th><th>Description</th><th>Who it affects</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Plans</strong></td><td>Subscription tiers define feature access, seat limits, ambassador activation slots, hunt access level, and API quotas.</td><td>Both B2B (per-org plans) and B2C (personal plans)</td></tr>
+      <tr><td><strong>Entitlements</strong></td><td>Real-time gate for every feature: "Is this tenant allowed to do X?" Cached in Valkey (60s TTL) for performance. Every module queries this before executing a gated action.</td><td>Indiana, Ambassadors, Platform modules</td></tr>
+      <tr><td><strong>Usage Metering</strong></td><td>Tracks consumption of metered resources via Message Bus events. Feeds quota enforcement and overage billing components.</td><td>Ambassadors (token costs), Indiana (sessions)</td></tr>
+      <tr><td><strong>Payment Gateway</strong></td><td>Stripe integration. ENVOY stores only tokenised payment methods — never raw card data. Handles async payment event webhooks.</td><td>B2B admins and B2C consumers</td></tr>
+      <tr><td><strong>Invoice Service</strong></td><td>PDF invoice generation for B2B tenants. Itemised line items, tax calculation, PO numbers, multi-currency. Delivered via email and available in portal.</td><td>B2B tenants only</td></tr>
+    </tbody>
+  </table>
+  <div class="flow-block" style="margin-top:14px">
+    <div class="flow-title">Entitlement gate — used before every gated feature across all modules</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">Feature handler receives request. Extracts <code>tenant_id</code> from gateway-injected header.</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text">Calls <strong>Billing: Plan &amp; Entitlement</strong> → <code>isAllowed(tenant_id, 'indiana:join_hunt')</code></div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text">Entitlement checks Valkey Cache first (60s TTL) → if miss, queries PostgreSQL → caches result</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text">If allowed: proceed to use case. If denied: return 403 with <code>PLAN_LIMIT_EXCEEDED</code> code → client shows upgrade prompt</div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text"><strong>Usage Metering</strong> records consumption event via Message Bus (async — does not block the user's response)</div></div>
+    </div>
+  </div>
+</div>
+<!-- ══ 12 DATA ARCHITECTURE ══ -->
+<hr class="divider">
+<div class="section" id="data">
+  <div class="section-header">
+    <span class="section-num">12</span>
+    <div><div class="section-title">Data Architecture</div><div class="section-sub">Five specialist stores — each chosen for its specific workload</div></div>
+    <span class="section-badge" style="background:var(--infra-l);color:var(--infra)">INFRASTRUCTURE</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Store</th><th>What lives here</th><th>Access pattern</th><th>Key requirement</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Primary PostgreSQL</strong></td><td>Users, tenants, hunts, clues, ambassador configs, subscriptions, invoices, all domain records</td><td>OLTP — transactional read/write per request</td><td>ACID transactions. Row-level security for tenant isolation. Read replicas for analytics. PostGIS extension for geospatial.</td></tr>
+      <tr><td><strong>Valkey Cache</strong></td><td>Active hunt sessions, JWT sessions, leaderboard sorted sets, rate-limit counters, entitlement results (60s TTL)</td><td>Sub-millisecond reads. High-frequency writes on leaderboards.</td><td>Atomic sorted set operations (leaderboards). TTL expiry (sessions). Pub/Sub for WebSocket fanout. AOF persistence for session durability.</td></tr>
+      <tr><td><strong>Cloudflare R2</strong></td><td>Hunt media images, player photo submissions, QR code images, ambassador avatars, tenant documents, invoice PDFs</td><td>Write once, read many. CDN-backed for global delivery.</td><td>Zero egress fees. Presigned URLs for direct client upload. CDN integration. Lifecycle policies for archival.</td></tr>
+      <tr><td><strong>Qdrant</strong></td><td>Ambassador knowledge base embeddings, user preference embeddings, semantic hunt search index</td><td>Embedding writes on document ingestion. ANN reads on every ambassador interaction (RAG).</td><td>Per-tenant namespace isolation. High-dimensional similarity search with metadata filtering by tenant_id. Self-hosted in cluster.</td></tr>
+      <tr><td><strong>PostGIS (Postgres ext.)</strong></td><td>Hunt clue GPS coordinates, hunt boundary polygons, proximity query spatial index</td><td>Write on hunt creation. Point-in-radius queries during active hunt sessions.</td><td>Fast proximity queries (is player within 20m of clue?). Spatial index. Runs as extension on primary DB — no separate infrastructure.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout c-amber"><div class="callout-title">The Message Bus as a 6th durable data layer</div>The Message Bus (Valkey Streams early stage, Kafka/Redpanda at scale) is also a durable data layer. Events are retained for a configurable window (7 days default). Services that were temporarily unavailable replay missed events on recovery — critical for Analytics, Usage Metering, and Notification Service, which must not miss events even during deployments or restarts.</div>
+  <div class="callout c-gray"><div class="callout-title">Multi-tenancy across all stores</div>Every store enforces tenant isolation independently: PostgreSQL via row-level security policies, Valkey via key prefix <code>t:{tenant_id}:...</code>, R2 via path prefix <code>/{tenant_id}/...</code>, Qdrant via collection namespace per tenant, PostGIS via <code>tenant_id</code> column on all spatial tables. No single point of failure for tenant isolation.</div>
+</div>
+
+<!-- ══ 13 AI LAYER ══ -->
+<hr class="divider">
+<div class="section" id="ai-layer">
+  <div class="section-header">
+    <span class="section-num">13</span>
+    <div><div class="section-title">AI Layer Architecture</div><div class="section-sub">How AI capabilities integrate without polluting domain logic</div></div>
+    <span class="section-badge" style="background:var(--amb-l);color:var(--amb)">AI-NATIVE</span>
+  </div>
+  <p>AI capabilities appear in two places: the <strong>Ambassadors module</strong> (agent runtime) and as cross-cutting <strong>AI infrastructure adapters</strong> used by other modules (photo moderation in Indiana, semantic search in Platform). In both cases the pattern is identical — AI is an infrastructure adapter implementing a port interface defined in the Application layer. The domain never knows which AI provider is running.</p>
+  <div class="layer-stack">
+    <div class="layer" style="border-color:var(--amb);border-width:1.5px"><div class="layer-label" style="background:#064e3b"><strong>AI Context Eng.</strong><span>developer layer</span></div><div class="layer-items"><span class="layer-item">Root CLAUDE.md</span><span class="layer-item">Module CLAUDE.md files (7×)</span><span class="layer-item">Claude Code skills</span><span class="layer-item">Versioned prompt files</span><div class="layer-note">Not runtime code — developer tooling that makes Claude Code and AI agents productive on this codebase. Committed to Git and shared by the whole team.</div></div></div>
+    <div class="layer" style="border-color:var(--amb)"><div class="layer-label" style="background:#065f46"><strong>Agent Runtime</strong><span>ambassadors module</span></div><div class="layer-items"><span class="layer-item">Agentic loop orchestrator</span><span class="layer-item">Context window assembly</span><span class="layer-item">Tool call handling</span><span class="layer-item">Response streaming</span><span class="layer-item">Guardrails pipeline</span><div class="layer-note">Application-layer logic. Orchestrates AI infrastructure adapters through port interfaces. No direct LLM calls in this layer.</div></div></div>
+    <div class="layer" style="border-color:var(--auth)"><div class="layer-label" style="background:#2d1f52"><strong>AI Infra Adapters</strong><span>infrastructure layer</span></div><div class="layer-items"><span class="layer-item">LLM Adapter (Claude via Vercel AI SDK)</span><span class="layer-item">Embedding Adapter</span><span class="layer-item">Vector Store Adapter (Qdrant)</span><span class="layer-item">MCP Client Adapter</span><span class="layer-item">AI Moderation Adapter</span><div class="layer-note">Implements ports defined in Application. Changing LLM provider = swap this adapter and configuration only. Zero domain changes required.</div></div></div>
+    <div class="layer"><div class="layer-label" style="background:#1e2534"><strong>AI Observability</strong><span>cross-cutting</span></div><div class="layer-items"><span class="layer-item">Prompt trace logging (Langfuse)</span><span class="layer-item">Token cost attribution per tenant</span><span class="layer-item">Tool call audit log</span><span class="layer-item">Guardrail decision log</span><span class="layer-item">LLM latency metrics (OTel)</span><div class="layer-note">Applied via interceptor/middleware pattern. Every AI call is fully traced without application code needing to instrument it explicitly.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ 14 MULTI-TENANCY ══ -->
+<hr class="divider">
+<div class="section" id="multitenancy">
+  <div class="section-header">
+    <span class="section-num">14</span>
+    <div><div class="section-title">Multi-Tenancy Model</div><div class="section-sub">Shared infrastructure · fully isolated data · B2B + B2C coexistence</div></div>
+    <span class="section-badge" style="background:var(--auth-l);color:var(--auth)">PATTERN</span>
+  </div>
+  <div class="callout c-purple"><div class="callout-title">Tenancy model: shared schema, row-level isolation</div>All tenants share the same database schema and application instances. Isolation is enforced via <code>tenant_id</code> on every data row, every cache key, every vector namespace, and every object storage path prefix. This is the most cost-efficient model at early scale. Can migrate to schema-per-tenant later if a large enterprise tenant contractually demands it — the application-level isolation already exists.</div>
+  <div class="card-grid g2">
+    <div class="bcard"><div class="bcard-head" style="background:var(--auth)">PostgreSQL isolation</div><div class="bcard-body"><div class="brule">All tenant-scoped tables have <code>tenant_id</code> as first column in composite primary key</div><div class="brule">Row-level security policy: <code>tenant_id = current_setting('app.tenant_id')</code> at database level</div><div class="brule">Gateway sets database session variable from JWT on every connection checkout</div><div class="brule">B2C users get a personal pseudo-tenant — same isolation model, no org structure above them</div><div class="brule">GDPR right to erasure: delete all rows where <code>tenant_id = X</code> across all tables</div></div></div>
+    <div class="bcard"><div class="bcard-head" style="background:var(--auth)">Valkey cache isolation</div><div class="bcard-body"><div class="brule">All cache keys prefixed: <code>t:{tenant_id}:feature:key</code> — no exceptions</div><div class="brule">Rate limit counters scoped per-tenant, not globally — tenants cannot starve each other</div><div class="brule">Leaderboards keyed by <code>hunt_id</code> which is naturally tenant-scoped</div><div class="brule">Ambassador sessions: <code>amb:{tenant_id}:{amb_id}:{user_id}:session</code></div></div></div>
+    <div class="bcard"><div class="bcard-head" style="background:var(--auth)">Qdrant vector isolation</div><div class="bcard-body"><div class="brule">Each tenant has a dedicated collection namespace in Qdrant</div><div class="brule">All similarity searches filter by namespace before ranking — no cross-tenant contamination</div><div class="brule">Namespace provisioned automatically on first ambassador activation for a tenant</div><div class="brule">Namespace deleted on tenant offboarding — GDPR compliant vector data erasure</div></div></div>
+    <div class="bcard"><div class="bcard-head" style="background:var(--auth)">R2 object storage isolation</div><div class="bcard-body"><div class="brule">Bucket path structure: <code>/{tenant_id}/{resource_type}/{object_id}</code></div><div class="brule">Presigned URL generation enforces correct tenant_id prefix derived from JWT</div><div class="brule">No cross-tenant presigned URL can be generated by the API — enforced in Media Service</div><div class="brule">GDPR export: all objects under <code>/{tenant_id}/</code> prefix packaged on request</div></div></div>
+  </div>
+</div>
+
+<!-- ══ 15 KEY DATA FLOWS ══ -->
+<hr class="divider">
+<div class="section" id="flows">
+  <div class="section-header">
+    <span class="section-num">15</span>
+    <div><div class="section-title">Key Cross-Module Data Flows</div><div class="section-sub">How the seven modules collaborate in real scenarios</div></div>
+    <span class="section-badge" style="background:var(--gate-l);color:var(--gate)">INTEGRATION</span>
+  </div>
+  <div class="flow-block" style="margin-bottom:12px">
+    <div class="flow-title">Flow 1 — New B2B company signs up and onboards staff</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">Company admin visits web portal → <strong>Identity: Register</strong> → email confirmed → account created with Tenant Admin role</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text"><strong>Identity: Manage Tenant</strong> — provisions new workspace, sets admin to Tenant Admin role, emits <code>tenant.created</code> event</div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text"><strong>Billing</strong> consumes <code>tenant.created</code> → starts trial subscription → Plan &amp; Entitlement sets trial-tier access immediately</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text">Admin optionally configures SSO in Identity module → company IdP linked → just-in-time provisioning enabled for all staff</div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text">Admin invites staff via email → staff register (or SSO on first login) → automatically linked to tenant with Tenant Staff role</div></div>
+    </div>
+  </div>
+  <div class="flow-block" style="margin-bottom:12px">
+    <div class="flow-title">Flow 2 — B2B tenant activates and deploys an Ambassador</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">Tenant Admin browses <strong>Ambassadors: Catalogue</strong> → selects an ambassador type (e.g. "IT Helpdesk")</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text"><strong>Billing: Plan &amp; Entitlement</strong> checked — does this tenant's plan allow another ambassador activation? If no → upgrade prompt with plan options.</div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text"><strong>Ambassadors: Activate</strong> — creates deployment record, provisions Qdrant vector namespace, sets up default MCP tool registry for this deployment</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text">Admin configures: uploads IT policy PDF (→ Memory Service embeds → Qdrant), connects Slack workspace (→ MCP Layer registers Slack MCP server), sets persona name</div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text">Ambassador goes live. <strong>Usage Metering</strong> begins tracking. <strong>Billing</strong> notified via <code>ambassador.activated</code> event to start metering this deployment.</div></div>
+    </div>
+  </div>
+  <div class="flow-block">
+    <div class="flow-title">Flow 3 — B2B monthly billing cycle with invoice generation</div>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-num">1</span><div class="flow-text">Throughout month: <strong>Usage Metering</strong> records every ambassador interaction and Indiana session via Message Bus events in real time</div></div>
+      <div class="flow-step"><span class="flow-num">2</span><div class="flow-text">Billing cycle closes → <strong>Subscription Service</strong> aggregates all usage records from Usage Metering for the billing period</div></div>
+      <div class="flow-step"><span class="flow-num">3</span><div class="flow-text"><strong>Payment Gateway (Stripe)</strong> initiates charge for base subscription amount + any overage amounts calculated from usage</div></div>
+      <div class="flow-step"><span class="flow-num">4</span><div class="flow-text">Stripe webhook confirms payment success → <strong>Subscription Service</strong> updates status to active, resets usage counters for new period</div></div>
+      <div class="flow-step"><span class="flow-num">5</span><div class="flow-text"><strong>Invoice Service</strong> generates PDF with itemised line items, tax calculation → stored in R2 → emailed to billing contact via Resend</div></div>
+      <div class="flow-step"><span class="flow-num">6</span><div class="flow-text">If payment fails: automated retry schedule (Stripe). After 3 failures → subscription to past-due → <strong>Plan &amp; Entitlement</strong> restricts feature access → Notification Service alerts Tenant Admin</div></div>
+    </div>
+  </div>
+</div>
+<!-- ══ 16 TECHNOLOGY STACK ══ -->
+<hr class="divider">
+<div class="section" id="techstack">
+  <div class="section-header">
+    <span class="section-num">16</span>
+    <div><div class="section-title">Technology Stack</div><div class="section-sub">Every tool, framework, and service — with the reasoning behind each choice</div></div>
+    <span class="section-badge" style="background:var(--envoy-l);color:var(--envoy-d)">TECHNOLOGY</span>
+  </div>
+  <div class="tech-section">
+    <div class="tech-row">
+      <div class="tech-row-label">Language &amp; runtime</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">TypeScript 5 <span class="tech-pill-note">everywhere — server + client + mobile</span></div>
+        <div class="tech-pill tp-envoy">Node.js 22 LTS <span class="tech-pill-note">server runtime</span></div>
+        <div class="tech-pill tp-gray">React Native + Expo <span class="tech-pill-note">Indiana mobile app</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Backend framework</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">NestJS <span class="tech-pill-note">modular DI framework · maps to module architecture natively</span></div>
+        <div class="tech-pill tp-gray">Fastify adapter <span class="tech-pill-note">HTTP transport inside Nest</span></div>
+        <div class="tech-pill tp-gray">Socket.IO <span class="tech-pill-note">WebSocket gateway · sticky sessions required</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Frontend web</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">Next.js 15 <span class="tech-pill-note">all web portals: B2C, B2B, admin console</span></div>
+        <div class="tech-pill tp-gray">React 19 <span class="tech-pill-note">UI layer</span></div>
+        <div class="tech-pill tp-gray">Tailwind CSS v4 <span class="tech-pill-note">styling</span></div>
+        <div class="tech-pill tp-gray">shadcn/ui <span class="tech-pill-note">component primitives</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Primary data</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">PostgreSQL 16 <span class="tech-pill-note">primary DB · ACID · row-level security</span></div>
+        <div class="tech-pill tp-gray">PostGIS <span class="tech-pill-note">geospatial extension · Indiana proximity queries</span></div>
+        <div class="tech-pill tp-gray">Drizzle ORM <span class="tech-pill-note">type-safe SQL · migrations</span></div>
+        <div class="tech-pill tp-amber">Valkey <span class="tech-pill-note">Redis fork (Linux Foundation) · cache · sessions · leaderboards</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Specialist stores</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-green">Qdrant <span class="tech-pill-note">vector store · per-tenant namespaces · ANN search</span></div>
+        <div class="tech-pill tp-gray">Cloudflare R2 <span class="tech-pill-note">object storage · zero egress fees · CDN-backed</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Messaging &amp; events</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">BullMQ <span class="tech-pill-note">job queues on Valkey</span></div>
+        <div class="tech-pill tp-amber">Valkey Streams <span class="tech-pill-note">event bus at early stage · durable · consumer groups</span></div>
+        <div class="tech-pill tp-gray">→ Kafka / Redpanda <span class="tech-pill-note">upgrade path at scale · same adapter interface</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">AI layer</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-green">Anthropic API <span class="tech-pill-note">primary LLM · Claude Sonnet</span></div>
+        <div class="tech-pill tp-green">Vercel AI SDK <span class="tech-pill-note">provider-agnostic adapter layer · streaming · tool use</span></div>
+        <div class="tech-pill tp-gray">MCP TypeScript SDK <span class="tech-pill-note">MCP server + client integration</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Authentication</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">Auth.js v5 <span class="tech-pill-note">email + social OAuth flows</span></div>
+        <div class="tech-pill tp-amber">samlify <span class="tech-pill-note">SAML 2.0 SSO for B2B tenants</span></div>
+        <div class="tech-pill tp-gray">jose <span class="tech-pill-note">JWT signing + verification (RS256)</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Billing &amp; payments</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">Stripe <span class="tech-pill-note">payments · subscriptions · metered billing · invoice PDF</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Infrastructure &amp; deployment</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-envoy">Docker <span class="tech-pill-note">container packaging · same image dev → staging → prod</span></div>
+        <div class="tech-pill tp-envoy">Kubernetes <span class="tech-pill-note">orchestration at Stage 3 · EKS / AKS / ACK</span></div>
+        <div class="tech-pill tp-gray">Terraform <span class="tech-pill-note">infrastructure as code</span></div>
+        <div class="tech-pill tp-gray">GitHub Actions <span class="tech-pill-note">CI/CD pipeline</span></div>
+        <div class="tech-pill tp-gray">Cloudflare <span class="tech-pill-note">CDN · WAF · DDoS · DNS · TLS</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Observability</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-amber">OpenTelemetry <span class="tech-pill-note">traces + metrics · vendor-agnostic</span></div>
+        <div class="tech-pill tp-gray">Grafana + Tempo <span class="tech-pill-note">dashboards + distributed traces</span></div>
+        <div class="tech-pill tp-gray">Loki <span class="tech-pill-note">structured log aggregation</span></div>
+        <div class="tech-pill tp-green">Langfuse <span class="tech-pill-note">AI-specific tracing · prompts · token costs · latency</span></div>
+      </div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-row-label">Developer tooling</div>
+      <div class="tech-pills">
+        <div class="tech-pill tp-green">Vitest <span class="tech-pill-note">unit + integration tests</span></div>
+        <div class="tech-pill tp-gray">Playwright <span class="tech-pill-note">end-to-end tests</span></div>
+        <div class="tech-pill tp-gray">pnpm workspaces <span class="tech-pill-note">monorepo package management · strict phantom dep prevention</span></div>
+        <div class="tech-pill tp-gray">Turborepo <span class="tech-pill-note">build orchestration · incremental builds · caching</span></div>
+        <div class="tech-pill tp-gray">Biome <span class="tech-pill-note">linting + formatting · replaces ESLint + Prettier</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout c-blue" style="margin-top:16px"><div class="callout-title">Key technology decisions explained</div>
+  <strong>NestJS</strong> was chosen because its native module + dependency injection system maps directly onto clean architecture module boundaries. Modules in NestJS code become bounded domain contexts in the architecture — there is no mismatch to reconcile.<br><br>
+  <strong>Valkey</strong> (not Redis) — Redis changed its license in 2024. Valkey is the open-source Linux Foundation fork with identical API. All Redis tooling works unchanged.<br><br>
+  <strong>Valkey Streams</strong> as the early event bus (not Kafka) — Kafka is the right answer at scale but significant operational overhead before v1. Valkey Streams give durable, consumer-group-aware pub/sub at zero additional infrastructure cost. The adapter interface makes the upgrade to Kafka a configuration change, not an application rewrite.<br><br>
+  <strong>Vercel AI SDK</strong> as the LLM adapter — provides a unified streaming API across Anthropic, OpenAI, and others. Changing LLM providers is a config change. Claude Sonnet is the default.<br><br>
+  <strong>PostGIS on Postgres</strong> (not a separate geospatial store) — eliminates one infrastructure component. Indiana proximity queries run as spatial SQL within the same transaction boundary as domain data.
+  </div>
+</div>
+
+<!-- ══ 17 HOSTING OPTIONS ══ -->
+<hr class="divider">
+<div class="section" id="hosting">
+  <div class="section-header">
+    <span class="section-num">17</span>
+    <div><div class="section-title">Hosting Options — Malaysia Region Analysis</div><div class="section-sub">All providers evaluated for KL-based deployment · PDPA 2024 compliance considered</div></div>
+    <span class="section-badge" style="background:var(--infra-l);color:var(--infra)">INFRASTRUCTURE</span>
+  </div>
+  <p>ENVOY is headquartered in Kuala Lumpur. Malaysia is now one of the few cities in the world where three of the four major cloud providers either have an active region or are actively building one. The PDPA 2024 amendments introduce mandatory data residency requirements that make KL-native hosting the clear preference over Singapore for Malaysian user data.</p>
+  <div class="provider-grid">
+    <div class="pcard rec">
+      <div class="pcard-name">AWS</div><div class="pcard-sub">ap-southeast-5 · KL · Recommended</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-amber" style="width:70%"></div></div><span class="score-val">3.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-blue" style="width:80%"></div></div><span class="score-val">4/5</span></div>
+      <div class="pcard-note">Live Aug 2024. EKS, RDS+PostGIS, ElastiCache all available. Bedrock not yet in ap-southeast-5 — use Anthropic API direct with SG Bedrock fallback. MYR billing. ~13% cheaper than Singapore.</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-name">Microsoft Azure</div><div class="pcard-sub">Malaysia West · KL · Live May 2025</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-amber" style="width:70%"></div></div><span class="score-val">3.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:90%"></div></div><span class="score-val">4.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-amber" style="width:68%"></div></div><span class="score-val">3.5/5</span></div>
+      <div class="pcard-note">3 AZs in Greater KL. Azure OpenAI in-region. AKS available. Best choice if team uses M365/Entra ID. Service catalogue still filling out — some services phasing in over 2026.</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-name">Alibaba Cloud</div><div class="pcard-sub">ap-southeast-3 · KL · Since 2017</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-blue" style="width:76%"></div></div><span class="score-val">3.8/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:90%"></div></div><span class="score-val">4.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-blue" style="width:76%"></div></div><span class="score-val">3.8/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:92%"></div></div><span class="score-val">4.5/5</span></div>
+      <div class="pcard-note">Longest-established in KL (8 years). 3rd AZ added July 2025. ACK (managed K8s), ApsaraDB PostgreSQL, Tair (Valkey-compatible) all available. Qwen LLM via Model Studio. Cheaper than AWS/Azure. Strong if B2B clients are SEA commerce (Lazada/Shopee ecosystem). Some enterprise clients have policies against Alibaba infrastructure — verify with your target B2B tenants.</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-name">Google Cloud</div><div class="pcard-sub">Malaysia · Elmina, KL · 2026 target</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:30%"></div></div><span class="score-val">1.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:95%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-amber" style="width:60%"></div></div><span class="score-val">3/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:95%"></div></div><span class="score-val">5/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-blue" style="width:80%"></div></div><span class="score-val">4/5</span></div>
+      <div class="pcard-note">DC under construction at Elmina Business Park, Selangor. 2026 completion. Today = Singapore (asia-southeast1) with PDPA cross-border exposure. GKE + Vertex AI are best-in-class. Revisit when Malaysia region opens.</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-name">Contabo</div><div class="pcard-sub">Singapore only · staging use only</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:20%"></div></div><span class="score-val">1/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:25%"></div></div><span class="score-val">1.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:20%"></div></div><span class="score-val">1/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:5%"></div></div><span class="score-val">0/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:100%"></div></div><span class="score-val">5/5</span></div>
+      <div class="pcard-note">Singapore DC only (~10–15 ms to KL). Raw VPS / bare metal — no managed databases, no managed Kubernetes, no AI services. Exceptional price-per-spec. Recommended for Stage 2 staging environment with synthetic data only. Not suitable for ENVOY production.</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-name">DigitalOcean / Hetzner</div><div class="pcard-sub">Singapore only · not recommended</div>
+      <div class="score-row"><span class="score-lbl">KL presence</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:20%"></div></div><span class="score-val">1/5</span></div>
+      <div class="score-row"><span class="score-lbl">Service depth</span><div class="score-bar-wrap"><div class="score-bar sb-amber" style="width:55%"></div></div><span class="score-val">2.5/5</span></div>
+      <div class="score-row"><span class="score-lbl">PDPA fit</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:20%"></div></div><span class="score-val">1/5</span></div>
+      <div class="score-row"><span class="score-lbl">AI / LLM</span><div class="score-bar-wrap"><div class="score-bar sb-red" style="width:20%"></div></div><span class="score-val">1/5</span></div>
+      <div class="score-row"><span class="score-lbl">Cost</span><div class="score-bar-wrap"><div class="score-bar sb-green" style="width:90%"></div></div><span class="score-val">4.5/5</span></div>
+      <div class="pcard-note">Both max out in Singapore for SEA coverage. DigitalOcean has managed databases but no AI services. Hetzner has neither. Both create PDPA cross-border transfer exposure. Wrong category of tool for ENVOY.</div>
+    </div>
+  </div>
+  <div class="callout c-blue" style="margin-top:14px"><div class="callout-title">Recommendation summary</div><strong>AWS ap-southeast-5</strong> is the primary recommendation — most mature service catalogue, EKS/RDS/ElastiCache all proven, MYR billing, 13% cheaper than Singapore, full PDPA compliance. <strong>Azure Malaysia West</strong> is the alternative if your team is a Microsoft shop (M365, Entra ID). <strong>Alibaba Cloud</strong> if cost efficiency and SEA commerce ecosystem integrations matter more. The production cloud decision is intentionally deferred to end of Phase 4 — you will have real workload data to make the final choice.</div>
+</div>
+<!-- ══ 18 DEV STAGES 1a + 1b ══ -->
+<hr class="divider">
+<div class="section" id="devstages">
+  <div class="section-header">
+    <span class="section-num">18</span>
+    <div><div class="section-title">Development Stages 1a &amp; 1b — Local Windows</div><div class="section-sub">Start building today · no cloud spend · full local stack</div></div>
+    <span class="section-badge" style="background:var(--amb-l);color:var(--amb)">STAGE 1a + 1b</span>
+  </div>
+  <p>The entire ENVOY stack runs locally on Windows developer machines before any cloud infrastructure is needed. This is not a compromise — it is a deliberate design choice. Decoupling the build from the hosting decision means the team starts coding on Day 1 while the infrastructure decision is evaluated properly.</p>
+
+  <div class="stage-grid">
+    <div class="stage-card">
+      <div class="stage-head">
+        <div class="stage-head-left">
+          <div><span class="stage-badge" style="background:var(--amb-l);color:var(--amb);border-color:#6ee7b7">Stage 1a — start here</span></div>
+          <div class="stage-name">Windows native + Docker Desktop</div>
+        </div>
+        <div class="stage-cost">$0/mo cloud spend</div>
+      </div>
+      <div class="stage-body">
+        <p style="margin-bottom:12px;font-size:13px">Claude Code runs natively on Windows since late 2025 — launch directly from PowerShell or Command Prompt, no WSL2 required. Docker Desktop handles all containerised data services. This is the zero-friction starting point.</p>
+        <div class="stage-cols">
+          <div>
+            <div class="stage-col-title">Developer machine</div>
+            <div class="stage-item">Windows 11 (21H2 or later)</div>
+            <div class="stage-item">Claude Code (native PowerShell)</div>
+            <div class="stage-item">VS Code with standard extensions</div>
+            <div class="stage-item">Git for Windows</div>
+            <div class="stage-item">Node.js 22 LTS</div>
+            <div class="stage-item">pnpm (via corepack enable)</div>
+          </div>
+          <div>
+            <div class="stage-col-title">Docker Desktop (required setting)</div>
+            <div class="stage-item">Enable "Use the WSL 2 based engine" in Docker Desktop General settings — this is a Docker internal setting, not a developer WSL2 setup</div>
+            <div class="stage-item">Runs: Postgres 16 + PostGIS</div>
+            <div class="stage-item">Runs: Valkey (Redis-compatible)</div>
+            <div class="stage-item">Runs: Qdrant vector store</div>
+            <div class="stage-item"><code>docker compose up -d</code> starts everything</div>
+          </div>
+          <div>
+            <div class="stage-col-title">Known friction points</div>
+            <div class="stage-item">File watching (hot reload) slightly slower than Linux due to NTFS translation layer</div>
+            <div class="stage-item">Turborepo incremental builds a bit slower on large codebases</div>
+            <div class="stage-item">Some bash-syntax shell scripts in package.json may need PowerShell equivalents</div>
+            <div class="stage-item">Acceptable for Phase 0–2 while codebase is small</div>
+          </div>
+        </div>
+        <div class="stage-note"><strong>Upgrade trigger to Stage 1b:</strong> Turborepo builds feel slow, Vitest watch mode has noticeable latency, or a shell script breaks on PowerShell. Any one developer can upgrade independently — the codebase is identical.</div>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div class="stage-head">
+        <div class="stage-head-left">
+          <div><span class="stage-badge" style="background:var(--envoy-l);color:var(--envoy-d);border-color:#bfdbfe">Stage 1b — performance upgrade</span></div>
+          <div class="stage-name">Windows + WSL2 Ubuntu 24.04</div>
+        </div>
+        <div class="stage-cost">$0/mo cloud spend · 20 min setup</div>
+      </div>
+      <div class="stage-body">
+        <p style="margin-bottom:12px;font-size:13px">WSL2 gives developers a native Linux environment inside Windows. Project files live inside the WSL2 filesystem (not <code>/mnt/c/</code>) which eliminates the NTFS translation overhead. The experience becomes identical to developing on macOS or Linux.</p>
+        <div class="stage-cols">
+          <div>
+            <div class="stage-col-title">Setup steps</div>
+            <div class="stage-item"><code>wsl --install</code> in PowerShell (Admin) — installs WSL2 + Ubuntu 24.04</div>
+            <div class="stage-item">Move project files into WSL2 filesystem: <code>~/projects/envoy/</code></div>
+            <div class="stage-item">Install Claude Code inside WSL2 Ubuntu</div>
+            <div class="stage-item">VS Code: install "Remote - WSL" extension, open project from WSL2</div>
+            <div class="stage-item">Docker Desktop: enable WSL2 integration for Ubuntu distro</div>
+          </div>
+          <div>
+            <div class="stage-col-title">What improves</div>
+            <div class="stage-item">Turborepo incremental builds 3× faster (Linux filesystem)</div>
+            <div class="stage-item">Vitest watch mode responds instantly to file changes</div>
+            <div class="stage-item">All bash shell scripts work natively</div>
+            <div class="stage-item">Claude Code has full Linux sandbox capability</div>
+            <div class="stage-item">Experience identical to macOS for all tooling</div>
+          </div>
+          <div>
+            <div class="stage-col-title">Key rule</div>
+            <div class="stage-item"><strong>Files must live inside WSL2 filesystem</strong> — not under <code>/mnt/c/</code> which is Windows NTFS. This is the critical difference for performance.</div>
+            <div class="stage-item">Per-developer upgrade — not a team-wide decision</div>
+            <div class="stage-item">Same Git repo, same Docker images, same codebase as Stage 1a</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout c-green"><div class="callout-title">How to get from zero to a running local stack</div>
+  1. Clone repo: <code>git clone https://github.com/envoy/platform.git</code><br>
+  2. Install dependencies: <code>pnpm install</code><br>
+  3. Copy environment file: <code>cp .env.example .env.local</code> — fill in your Anthropic API key and any other personal keys<br>
+  4. Start data services: <code>docker compose up -d</code><br>
+  5. Run migrations: <code>pnpm migrate:dev</code><br>
+  6. Start the app: <code>pnpm dev</code><br>
+  Target: under 30 minutes from zero to fully running local ENVOY stack.
+  </div>
+</div>
+
+<!-- ══ 19 STAGE 2 CONTABO STAGING ══ -->
+<hr class="divider">
+<div class="section" id="staging">
+  <div class="section-header">
+    <span class="section-num">19</span>
+    <div><div class="section-title">Stage 2 — Contabo Singapore Staging</div><div class="section-sub">Single VPS · production-mirror configuration · ~$35–60/mo</div></div>
+    <span class="section-badge" style="background:var(--contabo-l);color:#92400e">STAGE 2</span>
+  </div>
+  <p>A staging environment is set up on a Contabo Singapore VPS when the team is ready for integration testing. This is intentionally simple — Docker Compose on Ubuntu, not Kubernetes. The goal is a cheap, stable, production-mirror environment for catching integration bugs before they reach real users or real data. <strong>All data in staging must be synthetic or anonymised</strong> — Contabo Singapore creates PDPA cross-border transfer exposure for real Malaysian user data.</p>
+  <div class="stage-grid">
+    <div class="stage-card">
+      <div class="stage-head">
+        <div class="stage-head-left">
+          <div><span class="stage-badge" style="background:var(--contabo-l);color:#92400e;border-color:#fcd34d">Contabo VPS Spec</span></div>
+          <div class="stage-name">Ubuntu 24.04 LTS · Docker Compose · Nginx</div>
+        </div>
+        <div class="stage-cost">~$35–60/mo</div>
+      </div>
+      <div class="stage-body">
+        <div class="stage-cols">
+          <div>
+            <div class="stage-col-title">Recommended VPS spec</div>
+            <div class="stage-item">8–16 vCPU</div>
+            <div class="stage-item">30–60 GB RAM</div>
+            <div class="stage-item">200 GB NVMe SSD</div>
+            <div class="stage-item">Ubuntu 24.04 LTS</div>
+            <div class="stage-item">Docker + Docker Compose</div>
+            <div class="stage-item">Nginx reverse proxy</div>
+            <div class="stage-item">~10–15 ms from KL</div>
+          </div>
+          <div>
+            <div class="stage-col-title">Services running</div>
+            <div class="stage-item">NestJS app (all 7 modules)</div>
+            <div class="stage-item">Next.js portals (B2C, B2B, admin)</div>
+            <div class="stage-item">PostgreSQL 16 + PostGIS</div>
+            <div class="stage-item">Valkey cache</div>
+            <div class="stage-item">Qdrant vector store</div>
+            <div class="stage-item">Nginx (SSL termination, routing)</div>
+          </div>
+          <div>
+            <div class="stage-col-title">External services (same as prod)</div>
+            <div class="stage-item">Anthropic API (Claude Sonnet)</div>
+            <div class="stage-item">Cloudflare CDN + R2</div>
+            <div class="stage-item">Stripe (test mode)</div>
+            <div class="stage-item">Resend (email, dev mode)</div>
+            <div class="stage-item">GitHub Actions CI/CD</div>
+          </div>
+        </div>
+        <div class="stage-note"><strong>CI/CD pipeline:</strong> On push to <code>main</code>, GitHub Actions builds the Docker images, pushes to GitHub Container Registry, SSH deploys to the Contabo VPS, runs a health check endpoint, and auto-rolls back if the health check fails. The whole pipeline takes under 5 minutes. Developers never manually touch the staging server.</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout c-amber"><div class="callout-title">The portability guarantee</div>The Docker images built for Contabo staging are the exact same images that go to production. Not a "dev" variant — the production-built containers. This means every bug caught in staging is a bug that would have reached production. When Stage 3 arrives, those images go directly into Kubernetes with zero application changes.</div>
+</div>
+
+<!-- ══ 20 STAGE 3 PRODUCTION ══ -->
+<hr class="divider">
+<div class="section" id="production">
+  <div class="section-header">
+    <span class="section-num">20</span>
+    <div><div class="section-title">Stage 3 — Production Cloud (KL)</div><div class="section-sub">Kubernetes · managed databases · PDPA-compliant · decision pending</div></div>
+    <span class="section-badge" style="background:var(--gate-l);color:var(--gate)">STAGE 3</span>
+  </div>
+  <p>Production moves to a KL-native cloud provider (AWS, Azure, or Alibaba — decision deferred to end of Phase 4 when real workload data is available). The migration from staging is a lift-and-shift: same Docker images, Terraform brings up the cloud infrastructure, <code>pg_dump</code> migrates the database, Cloudflare DNS updates, and the system is live with zero application code changes.</p>
+  <div class="card-grid g2">
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--gate)">Kubernetes cluster</div>
+      <div class="bcard-body">
+        <div class="brule">EKS / AKS / ACK managed control plane (provider-dependent)</div>
+        <div class="brule">API pods: 3+ replicas with HPA (horizontal pod autoscaler)</div>
+        <div class="brule">Worker pods: BullMQ consumers, autoscaled by queue depth</div>
+        <div class="brule">WebSocket pods: Socket.IO with sticky session routing (NGINX ingress cookie affinity)</div>
+        <div class="brule">Qdrant: Kubernetes StatefulSet with persistent volumes (gp3 or equivalent)</div>
+        <div class="brule">3 Availability Zones: PodDisruptionBudget ensures no full outage on AZ failure</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--gate)">Managed data layer</div>
+      <div class="bcard-body">
+        <div class="brule">PostgreSQL: RDS / Cloud SQL Multi-AZ with automatic failover (~60s RTO), 2 read replicas for analytics</div>
+        <div class="brule">Valkey: ElastiCache / Memorystore cluster mode with AOF persistence</div>
+        <div class="brule">R2: Cloudflare object storage (KL bucket), zero egress, CDN delivery</div>
+        <div class="brule">Qdrant: StatefulSet in cluster — no managed service yet, backed by persistent block storage</div>
+        <div class="brule">Nightly Velero cluster backup to S3/equivalent</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--gate)">Network topology</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Public subnet</strong> — NGINX ingress controller, NAT gateway, bastion host only</div>
+        <div class="brule"><strong>Private subnet</strong> — all app pods, worker pods, WebSocket pods — no direct internet access</div>
+        <div class="brule"><strong>Data subnet</strong> — PostgreSQL, Valkey, Qdrant — no internet egress at all</div>
+        <div class="brule">Cloudflare WAF + DDoS protection at the edge before traffic reaches the ingress</div>
+        <div class="brule">KMS / SSM for secret management — never environment variables in container definitions</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--gate)">DR and migration</div>
+      <div class="bcard-body">
+        <div class="brule">Stage 2 → Stage 3 migration: same Docker images, Terraform brings up infrastructure, <code>pg_dump → RDS restore</code>, R2 object sync, DNS cutover</div>
+        <div class="brule">Stage 3 DR (added when first enterprise SLA required): Postgres streaming replication to Singapore warm standby, Route 53 / Cloudflare health-check failover</div>
+        <div class="brule">RTO target: 15 minutes · RPO target: 5 minutes</div>
+        <div class="brule">PDPA compliance: Malaysian user data never leaves ap-southeast-5 / Malaysia West / ap-southeast-3</div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ══ 21 TEAM WORKFLOW ══ -->
+<hr class="divider">
+<div class="section" id="team">
+  <div class="section-header">
+    <span class="section-num">21</span>
+    <div><div class="section-title">Multi-Developer Team Workflow</div><div class="section-sub">Git strategy · work assignment · local environments · conflict prevention</div></div>
+    <span class="section-badge" style="background:var(--auth-l);color:var(--auth)">TEAM</span>
+  </div>
+  <p>ENVOY is designed for parallel development from day one. The VSA approach means developers working on different feature slices — even within the same module — almost never touch the same files. Module boundaries prevent one team's changes from breaking another team's code. The key discipline: keep branches short-lived and merge frequently.</p>
+
+  <div style="margin-bottom:20px">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fog);margin-bottom:8px">Git branching — trunk-based with short-lived feature branches</div>
+    <div class="branch-stack">
+      <div class="branch b-main"><span class="branch-name">main</span><span class="branch-desc">Production-ready at all times. Protected — no direct push. Auto-deploys to Contabo staging on every merge. Every commit passes CI (lint + type check + tests + boundary check).</span></div>
+      <div class="branch b-feat"><span class="branch-name">feat/identity-sso</span><span class="branch-desc">Short-lived feature branch. One developer or pair. Named by module + slice. Merges back to main via PR within days — not weeks.</span></div>
+      <div class="branch b-feat"><span class="branch-name">feat/indiana-qr-scan</span><span class="branch-desc">Different developer working simultaneously on a different slice. Module boundaries prevent file conflicts — each slice is fully isolated.</span></div>
+      <div class="branch b-fix"><span class="branch-name">fix/billing-webhook</span><span class="branch-desc">Bug fixes follow the same pattern. Small scope, fast merge. No long-lived hotfix branches.</span></div>
+    </div>
+  </div>
+
+  <div class="card-grid g2">
+    <div class="card acc-envoy">
+      <div class="card-title">Assign work by module</div>
+      <div class="card-body">Each developer owns one or two modules end-to-end: domain through to presentation. Clear scope, no ambiguity, no stepping on each other.<br><br>Example: Identity + Gateway → Dev A · Indiana → Dev B · Ambassadors → Dev C · Billing + Platform → Dev D</div>
+    </div>
+    <div class="card acc-indiana">
+      <div class="card-title">Assign work by slice within a module</div>
+      <div class="card-body">Two developers on the same module? Split by feature slice. Dev A takes <code>scan-qr/</code>, Dev B takes <code>submit-photo/</code>. VSA means these slices are fully isolated — zero file conflicts in normal flow.</div>
+    </div>
+    <div class="card acc-auth">
+      <div class="card-title">Shared kernel coordination rule</div>
+      <div class="card-body">Before touching <code>src/shared/</code> — event schemas, value objects, error types — post a message to the team. Shared changes ripple into every module. Two developers adding conflicting event schemas on the same day creates a messy merge.</div>
+    </div>
+    <div class="card acc-billing">
+      <div class="card-title">Database migration coordination</div>
+      <div class="card-body">Drizzle migrations are numbered sequentially. Two developers adding migrations on the same day should coordinate via a quick message to avoid sequence conflicts. Each developer runs <code>pnpm migrate:dev</code> after pulling — only new migrations are applied.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:18px">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fog);margin-bottom:8px">Per-developer local environment setup</div>
+    <table class="tbl">
+      <thead><tr><th>Step</th><th>Command / Action</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>1. Clone</td><td><code>git clone https://github.com/envoy/platform.git</code></td><td>Turborepo handles build graph automatically</td></tr>
+        <tr><td>2. Install</td><td><code>pnpm install</code></td><td>All workspace dependencies installed at once</td></tr>
+        <tr><td>3. Env file</td><td><code>cp .env.example .env.local</code></td><td>Fill in personal API keys — never commit this file</td></tr>
+        <tr><td>4. Data services</td><td><code>docker compose up -d</code></td><td>Starts Postgres + PostGIS, Valkey, Qdrant locally</td></tr>
+        <tr><td>5. Migrations</td><td><code>pnpm migrate:dev</code></td><td>Applies all pending Drizzle migrations to local DB</td></tr>
+        <tr><td>6. Start app</td><td><code>pnpm dev</code></td><td>NestJS + all Next.js portals in watch mode</td></tr>
+        <tr><td>7. Test</td><td><code>pnpm test --filter=affected</code></td><td>Runs tests for modules with changed files only</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:18px">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fog);margin-bottom:8px">PR requirements — every PR must pass before merge</div>
+    <div class="card-grid g2">
+      <div class="bcard">
+        <div class="bcard-head" style="background:var(--ink)">Required checks</div>
+        <div class="bcard-body">
+          <div class="brule">TypeScript compiles — no <code>any</code> escapes in domain or application layers</div>
+          <div class="brule">Biome lint passes — no formatting violations</div>
+          <div class="brule">Module boundary lint passes — no cross-module internal imports (build fails on violation)</div>
+          <div class="brule">All affected tests pass: <code>pnpm test --filter=affected</code></div>
+          <div class="brule">At least one reviewer approval before merge</div>
+          <div class="brule">PR is scoped to one feature slice or one bug — not a grab-bag of unrelated changes</div>
+        </div>
+      </div>
+      <div class="bcard">
+        <div class="bcard-head" style="background:var(--ink)">Team size guidance</div>
+        <div class="bcard-body">
+          <div class="brule"><strong>1–2 developers:</strong> One person per module, share as needed. Self-review with checklist is acceptable.</div>
+          <div class="brule"><strong>3–5 developers:</strong> Module ownership per person. Pair on Ambassadors. Require 1 reviewer on every PR.</div>
+          <div class="brule"><strong>6–10 developers:</strong> Two-person squads per product (Indiana team, Ambassadors team). 2 reviewers on shared/ PRs.</div>
+          <div class="brule"><strong>10+ developers:</strong> Consider extracting Ambassadors to a separate repo if squads diverge significantly.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 22 CLAUDE CODE SETUP ══ -->
+<hr class="divider">
+<div class="section" id="claudecode">
+  <div class="section-header">
+    <span class="section-num">22</span>
+    <div><div class="section-title">Claude Code Setup for the Team</div><div class="section-sub">What must be in place before the first <code>claude</code> command on this codebase</div></div>
+    <span class="section-badge" style="background:var(--amb-l);color:var(--amb)">AI DEV</span>
+  </div>
+  <div class="callout c-green"><div class="callout-title">The single highest-leverage action before writing any code</div>Write the root <code>CLAUDE.md</code> and each module's <code>CLAUDE.md</code> first — before any implementation code. Teams that do this report 3× faster feature generation, 60–80% fewer context errors, and far fewer hallucinated implementations. Claude Code reads these files on every session start. They are the constitution of the codebase. Every developer who pulls the repo immediately inherits the full architectural context.</div>
+
+  <div class="card-grid g2">
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Root CLAUDE.md must include</div>
+      <div class="bcard-body">
+        <div class="brule">Project name (ENVOY), purpose, and the three-part architectural decision: modular monolith + clean arch + VSA</div>
+        <div class="brule">All 7 modules listed with one-line purpose each</div>
+        <div class="brule">Module boundary rule: never import from another module's internal directories</div>
+        <div class="brule">Dependency direction rule: infrastructure depends on domain, never the reverse</div>
+        <div class="brule">Test strategy: unit tests per feature slice, integration tests per module public boundary</div>
+        <div class="brule">Build commands: <code>pnpm build</code>, <code>pnpm test</code>, <code>pnpm lint</code>, <code>pnpm migrate:dev</code></div>
+        <div class="brule">Known anti-patterns: no domain logic in controllers, no direct DB access outside infra layer, no inline LLM prompts</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Module CLAUDE.md must include</div>
+      <div class="bcard-body">
+        <div class="brule">Module purpose and exact domain scope — what does this module own?</div>
+        <div class="brule">Public API surface — what does <code>index.ts</code> export and why?</div>
+        <div class="brule">Allowed upstream dependencies (which other modules can be imported)</div>
+        <div class="brule">Domain glossary — e.g. what is the difference between a Hunt, a HuntSession, and a HuntTemplate</div>
+        <div class="brule">Key business rules Claude must never violate (e.g. "a clue cannot be completed unless the previous clue is already complete")</div>
+        <div class="brule">Feature slice naming conventions for this module</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">Claude Code skills to build first</div>
+      <div class="bcard-body">
+        <div class="brule"><code>add-feature-slice</code> — scaffolds all files for a new vertical slice in a named module: controller, handler, domain entity, infra adapter, test file</div>
+        <div class="brule"><code>add-domain-event</code> — adds a typed event schema to <code>shared/events/</code>, generates publisher and subscriber boilerplate</div>
+        <div class="brule"><code>add-mcp-tool</code> — scaffolds a new MCP adapter in the Ambassadors infrastructure layer</div>
+        <div class="brule"><code>run-module-tests</code> — runs tests for one named module with coverage report</div>
+        <div class="brule"><code>check-boundaries</code> — runs import boundary lint and reports all violations with file locations</div>
+      </div>
+    </div>
+    <div class="bcard">
+      <div class="bcard-head" style="background:var(--amb)">API key management for the team</div>
+      <div class="bcard-body">
+        <div class="brule"><strong>Option A (simplest):</strong> Each developer uses their own Claude Max subscription. Each sets <code>ANTHROPIC_API_KEY</code> in their personal <code>.env.local</code>.</div>
+        <div class="brule"><strong>Option B (centralised):</strong> Company Anthropic API account. Shared key stored in team password manager (1Password / Bitwarden). Each developer copies to their <code>.env.local</code>.</div>
+        <div class="brule"><strong>Option C (tracked):</strong> Company Anthropic API account with per-developer API keys. Usage tracked per developer for cost visibility.</div>
+        <div class="brule">Never commit API keys to Git. <code>.env.local</code> is in <code>.gitignore</code>. Only <code>.env.example</code> (with placeholder values) is committed.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout c-blue" style="margin-top:14px"><div class="callout-title">AI development rules — enforced by CLAUDE.md and CI</div>
+  All prompts for Ambassador agents must be versioned files in <code>ambassadors/prompts/</code> — never inline strings in application code. Every new feature slice must include a failing test before the implementation is written (test-first). The LLM adapter port interface must be defined in the Application layer before the infrastructure adapter is implemented. Any new cross-module event must be added to <code>shared/events/</code> with a typed schema before it is published or consumed. AI-generated code must pass the module boundary lint check in CI before it can be merged — the CI is the safety net for code generated by Claude Code.
+  </div>
+</div>
+
+<!-- ══ 23 RISKS ══ -->
+<hr class="divider">
+<div class="section" id="risks">
+  <div class="section-header">
+    <span class="section-num">23</span>
+    <div><div class="section-title">Architecture Risks &amp; Mitigations</div><div class="section-sub">Known risk areas and how the architecture addresses each one</div></div>
+    <span class="section-badge" style="background:var(--billing-l);color:var(--billing)">RISK</span>
+  </div>
+  <div class="risk-table">
+    <div class="risk-row"><span class="sev sev-h">HIGH</span><div><div class="risk-title">Cross-tenant data leak</div><div class="risk-mit">Three independent isolation layers must all fail simultaneously: application-level tenant_id on all queries, PostgreSQL row-level security at database layer, JWT scope validation at API gateway. Architecturally impossible through normal code paths. RLS is the backstop when application code has a bug.</div></div></div>
+    <div class="risk-row"><span class="sev sev-h">HIGH</span><div><div class="risk-title">Ambassador prompt injection or jailbreak</div><div class="risk-mit">Guardrails service runs input classification before the LLM sees any message, and output filtering after it responds. Scope enforcement limits what tools the agent can call. All guardrail decisions are logged for compliance audit. Guardrail layer is in application code — fully independent of the LLM provider.</div></div></div>
+    <div class="risk-row"><span class="sev sev-h">HIGH</span><div><div class="risk-title">LLM provider outage breaks Ambassadors</div><div class="risk-mit">LLM is a swappable infrastructure adapter behind a port interface. Circuit breaker pattern on all LLM calls. On timeout or provider outage: falls back to safe canned responses, logs the failure to Ambassador Analytics, notifies the tenant admin. Application layer is provider-agnostic by design — providers are interchangeable.</div></div></div>
+    <div class="risk-row"><span class="sev sev-m">MED</span><div><div class="risk-title">GPS spoofing in Indiana hunts</div><div class="risk-mit">All coordinate validation is server-side — the client never decides if a location check passes. Teleport detection (implausible movement speed between coordinate submissions) flags suspicious activity. QR scan as a complementary validation: scanning a QR code requires physical presence at the exact location. Both checks together make spoofing significantly harder.</div></div></div>
+    <div class="risk-row"><span class="sev sev-m">MED</span><div><div class="risk-title">Module boundary drift over time</div><div class="risk-mit">CI build fails on any cross-module internal import — not a warning, a hard failure. Each module's index.ts is the only legal export surface. Architecture Decision Records document the boundaries. Module CLAUDE.md files explicitly instruct Claude Code never to import across module boundaries. Boundaries are maintained by tooling, not by convention or goodwill.</div></div></div>
+    <div class="risk-row"><span class="sev sev-m">MED</span><div><div class="risk-title">AI token costs spiralling with Ambassador usage</div><div class="risk-mit">Usage Metering tracks token costs per tenant per ambassador in real time. Plan &amp; Entitlement enforces monthly interaction quotas. Ambassador Analytics provides cost-per-interaction trend for each tenant. Circuit breaker on runaway agentic loops (max tool calls per turn, max turns per session). Cost visibility and quotas are built into the architecture from day one.</div></div></div>
+    <div class="risk-row"><span class="sev sev-l">LOW</span><div><div class="risk-title">Monolith becomes unmaintainable at scale</div><div class="risk-mit">Module boundaries are already microservice-ready. Indiana can be extracted as a standalone deployable by changing its infrastructure adapters from in-process calls to HTTP clients — one pipeline change, zero application logic change. The architecture is designed for extraction, not locked into monolith form. Extract only when a specific module has a proven, measured scaling bottleneck.</div></div></div>
+    <div class="risk-row"><span class="sev sev-l">LOW</span><div><div class="risk-title">PDPA non-compliance in staging</div><div class="risk-mit">Staging runs on Contabo Singapore. All staging data must be synthetic or anonymised before loading. Seed scripts generate realistic-looking test data. No real Malaysian user PII, hunt data with real locations, or payment data should ever appear in staging. This is a process rule, not a technical one — enforce it from day one.</div></div></div>
+  </div>
+</div>
+
+<!-- ══ 24 BUILD ROADMAP ══ -->
+<hr class="divider">
+<div class="section" id="roadmap">
+  <div class="section-header">
+    <span class="section-num">24</span>
+    <div><div class="section-title">Build Roadmap</div><div class="section-sub">Recommended construction sequence — foundation before features, always</div></div>
+    <span class="section-badge" style="background:var(--envoy-l);color:var(--envoy-d)">DELIVERY</span>
+  </div>
+  <p>The sequence below is deliberate: no feature module can be built correctly without the foundation beneath it. Identity must exist before Indiana. Platform core must exist before billing is meaningful. Each phase has clear exit conditions before the next begins.</p>
+  <div class="rm-table">
+    <div class="rm-row">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--envoy)">Phase 0</div><div class="rm-phase-time">Week 1</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Foundation — monorepo, CLAUDE.md files, shared kernel, CI</div>
+        <div class="rm-desc">The most important week. Set up the monorepo structure, write every CLAUDE.md file before touching application code, implement the Shared module (value objects, typed event schemas, error types), configure CI with module boundary enforcement. Establish ADR #001 documenting the modular monolith decision.</div>
+        <div class="rm-pills"><span class="rm-pill">Monorepo + pnpm workspaces</span><span class="rm-pill">Turborepo config</span><span class="rm-pill">Root CLAUDE.md</span><span class="rm-pill">7× Module CLAUDE.md</span><span class="rm-pill">Shared module</span><span class="rm-pill">CI pipeline</span><span class="rm-pill">Boundary linting</span><span class="rm-pill">docker-compose.yml</span><span class="rm-pill">ADR #001</span></div>
+      </div>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--auth)">Phase 1</div><div class="rm-phase-time">Weeks 2–4</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Identity + Gateway — the entry point to everything</div>
+        <div class="rm-desc">Nothing else can be built correctly without auth. All four authentication flows, tenant management with JIT provisioning, the RBAC engine with all five roles, and the API gateway with JWT validation middleware and WebSocket support.</div>
+        <div class="rm-pills"><span class="rm-pill">Email auth</span><span class="rm-pill">Social OAuth (Google, Apple, LinkedIn)</span><span class="rm-pill">SSO/SAML</span><span class="rm-pill">Tenant provisioning</span><span class="rm-pill">RBAC engine</span><span class="rm-pill">API Gateway + JWT middleware</span><span class="rm-pill">WebSocket gateway</span><span class="rm-pill">Rate limiting</span></div>
+      </div>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--infra)">Phase 2</div><div class="rm-phase-time">Weeks 5–6</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Platform core + Billing foundation</div>
+        <div class="rm-desc">Shared services that both Indiana and Ambassadors depend on. User profiles, notifications, media service (presigned uploads, QR generation), the event bus, and the billing/entitlement gate that controls access to every gated feature across the platform.</div>
+        <div class="rm-pills"><span class="rm-pill">User Profile Service</span><span class="rm-pill">Notification Service</span><span class="rm-pill">Media Service</span><span class="rm-pill">Message Bus setup</span><span class="rm-pill">Plan &amp; Entitlement</span><span class="rm-pill">Stripe integration</span><span class="rm-pill">Subscription Service</span><span class="rm-pill">Usage Metering</span></div>
+      </div>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--indiana)">Phase 3</div><div class="rm-phase-time">Weeks 7–12</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Indiana — full gamification product</div>
+        <div class="rm-desc">Build slice by slice, simplest challenge type first. Digital puzzle (no physical component) → GPS proximity → QR scan → photo submission → team play → mobile app. Ship to beta testers at end of phase for real-world GPS and QR validation.</div>
+        <div class="rm-pills"><span class="rm-pill">Hunt Engine</span><span class="rm-pill">Digital clues</span><span class="rm-pill">Session Manager</span><span class="rm-pill">Gamification Engine</span><span class="rm-pill">Real-time leaderboard</span><span class="rm-pill">GPS validation</span><span class="rm-pill">QR Service</span><span class="rm-pill">Photo submission + AI moderation</span><span class="rm-pill">Team Service</span><span class="rm-pill">Indiana Mobile App (React Native)</span></div>
+      </div>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--amb)">Phase 4</div><div class="rm-phase-time">Weeks 13–20</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Ambassadors — AI agent product</div>
+        <div class="rm-desc">Build catalogue and basic single-turn agents first. Add MCP tool connections, long-term memory and RAG, full agentic loops, guardrails, and the management dashboard progressively. Deploy guardrails before any public access. Make the production hosting decision at the end of this phase using real workload data.</div>
+        <div class="rm-pills"><span class="rm-pill">Ambassador Catalogue</span><span class="rm-pill">Configuration Engine</span><span class="rm-pill">LLM Adapter</span><span class="rm-pill">Agent Runtime (basic)</span><span class="rm-pill">Guardrails</span><span class="rm-pill">Memory + RAG (Qdrant)</span><span class="rm-pill">MCP Layer</span><span class="rm-pill">Management Dashboard</span><span class="rm-pill">Ambassador Analytics + Langfuse</span><span class="rm-pill">Production hosting decision</span></div>
+      </div>
+    </div>
+    <div class="rm-row" style="border-bottom:none">
+      <div class="rm-phase"><div class="rm-phase-label" style="color:var(--infra)">Phase 5</div><div class="rm-phase-time">Ongoing</div></div>
+      <div style="flex:1">
+        <div class="rm-title">Hardening — observability, billing completion, admin tools</div>
+        <div class="rm-desc">Complete the operational layer. Full OTel + Grafana observability stack. Invoice Service for B2B PDF invoices. Admin Console for the ENVOY team. Search Service for hunt discovery. Content Management system. Platform-wide load testing. DR standby region setup when first enterprise SLA is required.</div>
+        <div class="rm-pills"><span class="rm-pill">OTel + Grafana + Loki</span><span class="rm-pill">Invoice Service (PDF)</span><span class="rm-pill">Admin Console</span><span class="rm-pill">Content Management</span><span class="rm-pill">Search Service</span><span class="rm-pill">Analytics dashboards</span><span class="rm-pill">Load testing</span><span class="rm-pill">DR warm standby (SG)</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+const sections = document.querySelectorAll('.section[id]');
+const navLinks = document.querySelectorAll('.sb-link[href^="#"]');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.getAttribute('id');
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + id));
+    }
+  });
+}, {rootMargin:'-25% 0px -65% 0px'});
+sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

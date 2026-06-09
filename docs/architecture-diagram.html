@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENVOY — Platform Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050709;
+  --grid: rgba(255,255,255,0.03);
+  --surface: #0a0d12;
+  --surface2: #0f1318;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #dde4f0;
+  --muted: #5a6580;
+  --faint: #1a2030;
+
+  /* zone colours */
+  --z-client: #00b4d8;
+  --z-edge: #0096c7;
+  --z-auth: #7b5ea7;
+  --z-platform: #2563eb;
+  --z-indiana: #d97706;
+  --z-ambassador: #059669;
+  --z-billing: #be185d;
+  --z-infra: #475569;
+
+  --mono: 'Space Mono', monospace;
+  --display: 'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 13px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── GRID BACKGROUND ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  position: relative;
+  z-index: 10;
+  padding: 24px 32px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, rgba(5,7,9,0.98) 0%, rgba(5,7,9,0.9) 100%);
+  backdrop-filter: blur(8px);
+}
+
+.logo-mark {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.15);
+  margin-bottom: 4px;
+}
+
+.title {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .02em;
+}
+.title-sub {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+/* ── FILTER BAR ── */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.filter-label {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all .2s;
+  letter-spacing: .04em;
+}
+.filter-btn:hover { border-color: var(--border2); color: var(--text); }
+.filter-btn.active { border-color: var(--active-color); color: var(--active-color); background: rgba(var(--active-rgb), 0.08); }
+.filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--active-color); }
+
+/* ── MAIN CANVAS ── */
+.canvas {
+  position: relative;
+  z-index: 1;
+  padding: 28px 32px 60px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* ── ZONE ROWS ── */
+.zone {
+  margin-bottom: 10px;
+  transition: opacity .3s, transform .3s;
+}
+.zone.dimmed { opacity: 0.08; pointer-events: none; }
+
+.zone-label {
+  font-size: 9px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--zone-color);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zone-label::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 1px;
+  background: var(--zone-color);
+}
+.zone-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(var(--zone-rgb),.2) 0%, transparent 100%);
+}
+
+.zone-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── COMPONENT NODES ── */
+.node {
+  position: relative;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 12px 14px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .2s;
+  flex: 1;
+  min-width: 150px;
+  max-width: 220px;
+}
+.node::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--zone-color);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.node:hover::before, .node.selected::before { opacity: 1; }
+.node:hover {
+  border-color: var(--zone-color) !important;
+  background: var(--surface2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 0 1px rgba(var(--zone-rgb), 0.2);
+}
+.node.selected {
+  border-color: var(--zone-color) !important;
+  background: var(--surface2);
+  box-shadow: 0 0 0 2px rgba(var(--zone-rgb), 0.25), 0 8px 24px rgba(0,0,0,0.5);
+}
+
+.node-icon { font-size: 15px; margin-bottom: 7px; line-height: 1; }
+.node-name {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.node-desc {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.node-tag {
+  display: inline-block;
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  margin-top: 6px;
+  letter-spacing: .04em;
+  background: rgba(var(--zone-rgb), 0.12);
+  color: var(--zone-color);
+  border: 1px solid rgba(var(--zone-rgb), 0.2);
+}
+
+/* ── CONNECTOR ROWS ── */
+.connector {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px 0;
+  margin: 2px 0;
+}
+.connector-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+}
+.connector-label {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .07em;
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.connector-arrow { color: rgba(255,255,255,0.15); font-size: 10px; margin: 0 2px; }
+
+/* ── PRODUCT COLUMNS ── */
+.product-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.product-zone {
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 14px;
+  background: rgba(var(--zone-rgb), 0.03);
+}
+.product-zone-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid;
+}
+.product-zone-title {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zone-color);
+}
+.product-zone-sub { font-size: 9px; color: var(--muted); margin-left: auto; letter-spacing: .06em; }
+.product-nodes { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-node {
+  border: 1px solid rgba(var(--zone-rgb), 0.2);
+  border-radius: 4px;
+  padding: 8px 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .2s;
+  flex: 1;
+  min-width: 120px;
+}
+.product-node:hover {
+  border-color: var(--zone-color);
+  background: var(--surface2);
+  transform: translateY(-1px);
+}
+.product-node.selected {
+  border-color: var(--zone-color);
+  box-shadow: 0 0 0 2px rgba(var(--zone-rgb), 0.2);
+}
+.product-node-icon { font-size: 12px; margin-bottom: 5px; }
+.product-node-name {
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.product-node-desc { font-size: 9px; color: var(--muted); line-height: 1.4; }
+.product-node-tag {
+  display: inline-block;
+  font-size: 8px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  margin-top: 4px;
+  background: rgba(var(--zone-rgb), 0.12);
+  color: var(--zone-color);
+}
+
+/* ── INFRA ROW ── */
+.infra-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.infra-node {
+  flex: 1;
+  min-width: 120px;
+  border: 1px solid rgba(var(--zone-rgb), 0.15);
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .2s;
+}
+.infra-node:hover {
+  border-color: rgba(71, 85, 105, 0.6);
+  background: var(--surface2);
+  transform: translateY(-1px);
+}
+.infra-node.selected { border-color: rgba(71,85,105,.8); box-shadow: 0 0 0 2px rgba(71,85,105,0.25); }
+.infra-node-icon { font-size: 13px; margin-bottom: 5px; }
+.infra-node-name { font-family: var(--display); font-size: 10px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+.infra-node-desc { font-size: 9px; color: var(--muted); line-height: 1.4; }
+
+/* ── DETAIL PANEL ── */
+.panel-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: all .25s;
+  backdrop-filter: blur(4px);
+}
+.panel-overlay.open { opacity: 1; visibility: visible; }
+
+.panel {
+  position: fixed;
+  top: 0; right: -440px;
+  width: 420px;
+  height: 100vh;
+  background: #0b0e14;
+  border-left: 1px solid var(--border2);
+  z-index: 201;
+  transition: right .3s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.panel.open { right: 0; }
+.panel::-webkit-scrollbar { width: 3px; }
+.panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.panel-header {
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: #0b0e14;
+  z-index: 2;
+}
+.panel-close {
+  position: absolute;
+  top: 18px; right: 18px;
+  width: 28px; height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+  font-family: var(--mono);
+}
+.panel-close:hover { color: #fff; border-color: var(--border2); }
+
+.panel-zone {
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel-zone-dot { width: 6px; height: 6px; border-radius: 50%; }
+.panel-name {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  padding-right: 36px;
+}
+
+.panel-body { padding: 18px 22px; flex: 1; }
+.panel-section { margin-bottom: 22px; }
+.panel-section-title {
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-desc {
+  font-size: 12px;
+  color: rgba(221,228,240,0.8);
+  line-height: 1.75;
+  font-family: var(--mono);
+}
+.panel-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.panel-list li {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 8px 10px;
+  background: var(--surface);
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  line-height: 1.5;
+}
+.panel-list li strong { color: var(--text); font-weight: 700; display: block; margin-bottom: 2px; font-family: var(--display); font-size: 11px; }
+.flow-list { display: flex; flex-direction: column; gap: 5px; }
+.flow-item {
+  display: flex;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  line-height: 1.5;
+  align-items: flex-start;
+}
+.flow-num {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--faint);
+  color: var(--muted);
+  font-size: 9px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.tech-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.tech-pill {
+  font-size: 9px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface);
+  letter-spacing: .04em;
+}
+
+/* ── LEGEND ── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,7,9,0.8);
+  position: relative;
+  z-index: 5;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.legend-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+/* ── SCAN LINE ANIMATION ── */
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(2000px); }
+}
+body::after {
+  content: '';
+  position: fixed;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(37,99,235,0.15), transparent);
+  animation: scanline 8s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes nodeGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--zone-rgb), 0); }
+  50% { box-shadow: 0 0 12px 2px rgba(var(--zone-rgb), 0.15); }
+}
+
+@media (max-width: 768px) {
+  .product-row { grid-template-columns: 1fr; }
+  .panel { width: 100%; right: -100%; }
+  .canvas { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div>
+    <div class="logo-mark">ENVOY</div>
+    <div class="title">Platform Architecture</div>
+    <div class="title-sub">Interactive system diagram · click any component</div>
+  </div>
+  <div class="filter-bar">
+    <span class="filter-label">Filter zone</span>
+    <button class="filter-btn active" onclick="filterZone('all',this)" style="--active-color:#dde4f0;--active-rgb:221,228,240">
+      <span>All</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('client',this)" style="--active-color:var(--z-client);--active-rgb:0,180,216">
+      <span class="filter-dot"></span><span>Clients</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('auth',this)" style="--active-color:var(--z-auth);--active-rgb:123,94,167">
+      <span class="filter-dot"></span><span>Identity</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('platform',this)" style="--active-color:var(--z-platform);--active-rgb:37,99,235">
+      <span class="filter-dot"></span><span>Platform</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('indiana',this)" style="--active-color:var(--z-indiana);--active-rgb:217,119,6">
+      <span class="filter-dot"></span><span>Indiana</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('ambassador',this)" style="--active-color:var(--z-ambassador);--active-rgb:5,150,105">
+      <span class="filter-dot"></span><span>Ambassadors</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('billing',this)" style="--active-color:var(--z-billing);--active-rgb:190,24,93">
+      <span class="filter-dot"></span><span>Billing</span>
+    </button>
+    <button class="filter-btn" onclick="filterZone('infra',this)" style="--active-color:#94a3b8;--active-rgb:148,163,184">
+      <span class="filter-dot" style="background:#94a3b8"></span><span>Infra</span>
+    </button>
+  </div>
+</header>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-client)"></span>Client layer</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-edge)"></span>Edge / gateway</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-auth)"></span>Identity &amp; auth</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-platform)"></span>Platform core</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-indiana)"></span>Indiana product</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-ambassador)"></span>Ambassadors product</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-billing)"></span>Billing</div>
+  <div class="legend-item"><span class="legend-dot" style="background:var(--z-infra)"></span>Infrastructure</div>
+</div>
+
+<!-- CANVAS -->
+<div class="canvas">
+
+<!-- ═══ ZONE: CLIENT LAYER ═══ -->
+<div class="zone" data-zone="client" style="--zone-color:var(--z-client);--zone-rgb:0,180,216">
+  <div class="zone-label">01 · Client access layer</div>
+  <div class="zone-row">
+    <div class="node" style="border-color:rgba(0,180,216,.2)" onclick="openPanel('b2c-web')">
+      <div class="node-icon">🌐</div>
+      <div class="node-name">B2C Web Portal</div>
+      <div class="node-desc">Individual consumer access. Hunts, profile, ambassadors.</div>
+      <span class="node-tag">Next.js 15</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,180,216,.2)" onclick="openPanel('b2b-portal')">
+      <div class="node-icon">🏢</div>
+      <div class="node-name">B2B Tenant Portal</div>
+      <div class="node-desc">Company admin workspace. Staff, ambassadors, analytics.</div>
+      <span class="node-tag">Next.js 15</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,180,216,.2)" onclick="openPanel('mobile-app')">
+      <div class="node-icon">📱</div>
+      <div class="node-name">Indiana Mobile App</div>
+      <div class="node-desc">GPS, QR scanner, camera, real-time hunt participation.</div>
+      <span class="node-tag">React Native + Expo</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,180,216,.2)" onclick="openPanel('admin-console')">
+      <div class="node-icon">⚙️</div>
+      <div class="node-name">Admin Console</div>
+      <div class="node-desc">ENVOY team only. Hunt authoring, platform management.</div>
+      <span class="node-tag">Internal tool</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTOR 1→2 -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">HTTPS / WebSocket · all client traffic · TLS 1.3</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ ZONE: EDGE & GATEWAY ═══ -->
+<div class="zone" data-zone="client" style="--zone-color:var(--z-edge);--zone-rgb:0,150,199">
+  <div class="zone-label">02 · Edge &amp; API gateway</div>
+  <div class="zone-row">
+    <div class="node" style="border-color:rgba(0,150,199,.2)" onclick="openPanel('cloudflare')">
+      <div class="node-icon">⚡</div>
+      <div class="node-name">Cloudflare Edge</div>
+      <div class="node-desc">CDN, WAF, DDoS protection, TLS termination, KL PoP.</div>
+      <span class="node-tag">global edge</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,150,199,.2)" onclick="openPanel('r2')">
+      <div class="node-icon">🪣</div>
+      <div class="node-name">Cloudflare R2</div>
+      <div class="node-desc">Object storage. Media, QR codes, PDFs. Zero egress fees.</div>
+      <span class="node-tag">object store</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,150,199,.2)" onclick="openPanel('api-gateway')">
+      <div class="node-icon">🔀</div>
+      <div class="node-name">API Gateway</div>
+      <div class="node-desc">JWT validation, routing, rate limiting, tenant context injection.</div>
+      <span class="node-tag">NestJS / Fastify</span>
+    </div>
+    <div class="node" style="border-color:rgba(0,150,199,.2)" onclick="openPanel('ws-gateway')">
+      <div class="node-icon">🔌</div>
+      <div class="node-name">WebSocket Gateway</div>
+      <div class="node-desc">Real-time: leaderboards, ambassador streaming, hunt events.</div>
+      <span class="node-tag">Socket.IO · sticky</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTOR 2→3 -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">validated requests · X-Tenant-Id injected</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ ZONE: IDENTITY & AUTH ═══ -->
+<div class="zone" data-zone="auth" style="--zone-color:var(--z-auth);--zone-rgb:123,94,167">
+  <div class="zone-label">03 · Identity &amp; authentication</div>
+  <div class="zone-row">
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('auth-service')">
+      <div class="node-icon">🔐</div>
+      <div class="node-name">Auth Service</div>
+      <div class="node-desc">JWT issuer, session manager, MFA orchestrator.</div>
+      <span class="node-tag">Auth.js v5 · jose</span>
+    </div>
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('email-auth')">
+      <div class="node-icon">📧</div>
+      <div class="node-name">Email + Password</div>
+      <div class="node-desc">Bcrypt hashing, email verification, progressive lockout.</div>
+      <span class="node-tag">provider</span>
+    </div>
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('social-oauth')">
+      <div class="node-icon">🔗</div>
+      <div class="node-name">Social OAuth</div>
+      <div class="node-desc">Google, Apple, LinkedIn OAuth 2.0 PKCE flows.</div>
+      <span class="node-tag">provider</span>
+    </div>
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('sso-saml')">
+      <div class="node-icon">🏛️</div>
+      <div class="node-name">SSO / SAML 2.0</div>
+      <div class="node-desc">B2B tenant IdP integration. JIT provisioning. Group mapping.</div>
+      <span class="node-tag">samlify</span>
+    </div>
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('tenant-mgmt')">
+      <div class="node-icon">🏗️</div>
+      <div class="node-name">Tenant Management</div>
+      <div class="node-desc">Workspace provisioning, staff invites, SSO config.</div>
+      <span class="node-tag">multi-tenant</span>
+    </div>
+    <div class="node" style="border-color:rgba(123,94,167,.2)" onclick="openPanel('rbac')">
+      <div class="node-icon">🛡️</div>
+      <div class="node-name">RBAC Engine</div>
+      <div class="node-desc">5 roles: Platform Admin · Tenant Admin · Staff · B2C · Player</div>
+      <span class="node-tag">authorisation</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTOR 3→4 -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">authenticated service calls · RBAC enforced</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ ZONE: PLATFORM CORE ═══ -->
+<div class="zone" data-zone="platform" style="--zone-color:var(--z-platform);--zone-rgb:37,99,235">
+  <div class="zone-label">04 · Platform core — shared services</div>
+  <div class="zone-row">
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('user-profile')">
+      <div class="node-icon">👤</div>
+      <div class="node-name">User Profile</div>
+      <div class="node-desc">Unified user record across all products and tenants.</div>
+      <span class="node-tag">core service</span>
+    </div>
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('notification')">
+      <div class="node-icon">🔔</div>
+      <div class="node-name">Notification Service</div>
+      <div class="node-desc">Push (APNs/FCM), email (Resend), in-app alerts.</div>
+      <span class="node-tag">core service</span>
+    </div>
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('media-service')">
+      <div class="node-icon">🖼️</div>
+      <div class="node-name">Media Service</div>
+      <div class="node-desc">Upload, process, QR generation, CDN delivery, moderation.</div>
+      <span class="node-tag">core service</span>
+    </div>
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('content-mgmt')">
+      <div class="node-icon">📝</div>
+      <div class="node-name">Content Management</div>
+      <div class="node-desc">Internal CMS for ENVOY team. Hunts, ambassador templates.</div>
+      <span class="node-tag">core service</span>
+    </div>
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('search')">
+      <div class="node-icon">🔍</div>
+      <div class="node-name">Search Service</div>
+      <div class="node-desc">Faceted hunt and ambassador catalogue search. Geo-search.</div>
+      <span class="node-tag">core service</span>
+    </div>
+    <div class="node" style="border-color:rgba(37,99,235,.2)" onclick="openPanel('analytics')">
+      <div class="node-icon">📊</div>
+      <div class="node-name">Analytics Service</div>
+      <div class="node-desc">Platform-wide event tracking. Tenant dashboards. Metrics.</div>
+      <span class="node-tag">core service</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTOR 4→5 -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">product-specific calls · event bus for side-effects</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ PRODUCTS ROW ═══ -->
+<div class="product-row">
+
+  <!-- INDIANA ZONE -->
+  <div class="product-zone" data-zone="indiana" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6;border-color:rgba(217,119,6,.2)">
+    <div class="product-zone-header" style="border-color:rgba(217,119,6,.15)">
+      <span style="font-size:16px">🗺️</span>
+      <span class="product-zone-title">Indiana</span>
+      <span class="product-zone-sub">Gamification · treasure hunt</span>
+    </div>
+    <div class="product-nodes">
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('hunt-engine')">
+        <div class="product-node-icon">🗺️</div>
+        <div class="product-node-name">Hunt Engine</div>
+        <div class="product-node-desc">Lifecycle: Draft→Published→Active→Completed</div>
+        <span class="product-node-tag">orchestrator</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('clue-service')">
+        <div class="product-node-icon">🧩</div>
+        <div class="product-node-name">Clue Service</div>
+        <div class="product-node-desc">GPS · QR · Photo · Puzzle challenge types</div>
+        <span class="product-node-tag">game logic</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('geo-service')">
+        <div class="product-node-icon">📍</div>
+        <div class="product-node-name">Geo Service</div>
+        <div class="product-node-desc">GPS proximity validation via PostGIS</div>
+        <span class="product-node-tag">location</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('qr-service')">
+        <div class="product-node-icon">📷</div>
+        <div class="product-node-name">QR Service</div>
+        <div class="product-node-desc">Signed tokens, scan validation, replay prevention</div>
+        <span class="product-node-tag">location</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('submission-service')">
+        <div class="product-node-icon">📸</div>
+        <div class="product-node-name">Submission Service</div>
+        <div class="product-node-desc">Photo proof upload, AI moderation, review queue</div>
+        <span class="product-node-tag">AI slice</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('gamification')">
+        <div class="product-node-icon">🏆</div>
+        <div class="product-node-name">Gamification Engine</div>
+        <div class="product-node-desc">Points, badges, real-time leaderboard (Valkey sorted sets)</div>
+        <span class="product-node-tag">rewards</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('team-service')">
+        <div class="product-node-icon">👥</div>
+        <div class="product-node-name">Team Service</div>
+        <div class="product-node-desc">Shared sessions, team chat, group scoring</div>
+        <span class="product-node-tag">social</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-indiana);--zone-rgb:217,119,6" onclick="openPanel('session-manager')">
+        <div class="product-node-icon">⏱️</div>
+        <div class="product-node-name">Session Manager</div>
+        <div class="product-node-desc">State, time limits, pause/resume, expiry</div>
+        <span class="product-node-tag">state</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AMBASSADORS ZONE -->
+  <div class="product-zone" data-zone="ambassador" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105;border-color:rgba(5,150,105,.2)">
+    <div class="product-zone-header" style="border-color:rgba(5,150,105,.15)">
+      <span style="font-size:16px">🤖</span>
+      <span class="product-zone-title">Digital Ambassadors</span>
+      <span class="product-zone-sub">AI agents · office automation</span>
+    </div>
+    <div class="product-nodes">
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('catalogue')">
+        <div class="product-node-icon">📋</div>
+        <div class="product-node-name">Ambassador Catalogue</div>
+        <div class="product-node-desc">Browse and discover ambassador types</div>
+        <span class="product-node-tag">discovery</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('config-engine')">
+        <div class="product-node-icon">🎛️</div>
+        <div class="product-node-name">Config Engine</div>
+        <div class="product-node-desc">Template-based customisation within guardrails</div>
+        <span class="product-node-tag">configuration</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('agent-runtime')">
+        <div class="product-node-icon">🤖</div>
+        <div class="product-node-name">Agent Runtime</div>
+        <div class="product-node-desc">Agentic loop: perceive→reason→tool call→respond</div>
+        <span class="product-node-tag">Claude Sonnet</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('mcp-layer')">
+        <div class="product-node-icon">🔗</div>
+        <div class="product-node-name">MCP Layer</div>
+        <div class="product-node-desc">Built-in + tenant tool connections. A2A routing.</div>
+        <span class="product-node-tag">MCP TypeScript SDK</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('memory-service')">
+        <div class="product-node-icon">🧠</div>
+        <div class="product-node-name">Memory Service</div>
+        <div class="product-node-desc">Short-term (Valkey) + long-term KB (Qdrant RAG)</div>
+        <span class="product-node-tag">AI / vector</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('guardrails')">
+        <div class="product-node-icon">🛡️</div>
+        <div class="product-node-name">Guardrails</div>
+        <div class="product-node-desc">Input filter, output filter, scope enforcement, escalation</div>
+        <span class="product-node-tag">safety</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('amb-mgmt')">
+        <div class="product-node-icon">📈</div>
+        <div class="product-node-name">Management Dashboard</div>
+        <div class="product-node-desc">Logs, metrics, controls, pause/resume per tenant</div>
+        <span class="product-node-tag">management</span>
+      </div>
+      <div class="product-node" style="--zone-color:var(--z-ambassador);--zone-rgb:5,150,105" onclick="openPanel('amb-analytics')">
+        <div class="product-node-icon">📉</div>
+        <div class="product-node-name">Ambassador Analytics</div>
+        <div class="product-node-desc">Token costs, latency, completion rates per tenant</div>
+        <span class="product-node-tag">Langfuse</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /product-row -->
+
+<!-- CONNECTOR products→billing -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">event bus (ASYNC) · entitlement checks (SYNC)</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ ZONE: BILLING ═══ -->
+<div class="zone" data-zone="billing" style="--zone-color:var(--z-billing);--zone-rgb:190,24,93">
+  <div class="zone-label">06 · Billing &amp; subscriptions</div>
+  <div class="zone-row">
+    <div class="node" style="border-color:rgba(190,24,93,.2)" onclick="openPanel('plan-entitlement')">
+      <div class="node-icon">📦</div>
+      <div class="node-name">Plan &amp; Entitlement</div>
+      <div class="node-desc">Feature gates, quota limits, plan definitions. Cached 60s.</div>
+      <span class="node-tag">core billing</span>
+    </div>
+    <div class="node" style="border-color:rgba(190,24,93,.2)" onclick="openPanel('payment-gateway')">
+      <div class="node-icon">💳</div>
+      <div class="node-name">Payment Gateway</div>
+      <div class="node-desc">Stripe integration. Tokenised only. Webhook handler.</div>
+      <span class="node-tag">Stripe</span>
+    </div>
+    <div class="node" style="border-color:rgba(190,24,93,.2)" onclick="openPanel('subscription-service')">
+      <div class="node-icon">🔄</div>
+      <div class="node-name">Subscription Service</div>
+      <div class="node-desc">Lifecycle: Trial→Active→Past-due→Cancelled.</div>
+      <span class="node-tag">lifecycle</span>
+    </div>
+    <div class="node" style="border-color:rgba(190,24,93,.2)" onclick="openPanel('usage-metering')">
+      <div class="node-icon">📏</div>
+      <div class="node-name">Usage Metering</div>
+      <div class="node-desc">Real-time consumption tracking via event bus.</div>
+      <span class="node-tag">metering</span>
+    </div>
+    <div class="node" style="border-color:rgba(190,24,93,.2)" onclick="openPanel('invoice-service')">
+      <div class="node-icon">🧾</div>
+      <div class="node-name">Invoice Service</div>
+      <div class="node-desc">PDF invoices for B2B. Tax, PO numbers, multi-currency.</div>
+      <span class="node-tag">B2B only</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTOR billing→infra -->
+<div class="connector">
+  <div class="connector-line"></div>
+  <span class="connector-arrow">↕</span>
+  <span class="connector-label">persistence · events · secrets · observability</span>
+  <span class="connector-arrow">↕</span>
+  <div class="connector-line"></div>
+</div>
+
+<!-- ═══ ZONE: INFRASTRUCTURE ═══ -->
+<div class="zone" data-zone="infra" style="--zone-color:var(--z-infra);--zone-rgb:71,85,105">
+  <div class="zone-label">07 · Infrastructure &amp; data</div>
+  <div class="infra-row">
+    <div class="infra-node" style="--zone-color:var(--z-infra);--zone-rgb:71,85,105" onclick="openPanel('postgres')">
+      <div class="infra-node-icon">🗄️</div>
+      <div class="infra-node-name">PostgreSQL 16</div>
+      <div class="infra-node-desc">Primary DB. RLS multi-tenant. PostGIS geospatial. Multi-AZ RDS.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('valkey')">
+      <div class="infra-node-icon">⚡</div>
+      <div class="infra-node-name">Valkey</div>
+      <div class="infra-node-desc">Sessions, leaderboard sorted sets, rate limits. AOF persistence.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('qdrant')">
+      <div class="infra-node-icon">🧮</div>
+      <div class="infra-node-name">Qdrant</div>
+      <div class="infra-node-desc">Vector store. Per-tenant namespaces. Ambassador RAG.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('message-bus')">
+      <div class="infra-node-icon">📨</div>
+      <div class="infra-node-name">Message Bus</div>
+      <div class="infra-node-desc">Valkey Streams (early). Kafka/Redpanda at scale. 7-day retention.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('observability')">
+      <div class="infra-node-icon">🔭</div>
+      <div class="infra-node-name">Observability</div>
+      <div class="infra-node-desc">OTel → Grafana + Tempo + Loki. Langfuse AI traces.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('secrets')">
+      <div class="infra-node-icon">🔑</div>
+      <div class="infra-node-name">Secret Management</div>
+      <div class="infra-node-desc">KMS / AWS SSM. LLM keys, Stripe keys, SSO certs.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('kubernetes')">
+      <div class="infra-node-icon">☸️</div>
+      <div class="infra-node-name">Kubernetes</div>
+      <div class="infra-node-desc">EKS/AKS/ACK. HPA autoscale. 3 AZs. NGINX ingress.</div>
+    </div>
+    <div class="infra-node" onclick="openPanel('cicd')">
+      <div class="infra-node-icon">🚀</div>
+      <div class="infra-node-name">CI/CD Pipeline</div>
+      <div class="infra-node-desc">GitHub Actions → ECR → K8s. Boundary lint + tests gate.</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /canvas -->
+
+<!-- ═══ DETAIL PANEL ═══ -->
+<div class="panel-overlay" id="overlay" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <div class="panel-header">
+    <div class="panel-zone" id="panelZone"></div>
+    <div class="panel-name" id="panelName"></div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+</div>
+
+<script>
+// ═══ COMPONENT DATA ═══
+const DATA = {
+  'b2c-web':{zone:'Client Layer',color:'#00b4d8',name:'B2C Web Portal',desc:'The public-facing web application for individual consumers. The front door for B2C users discovering hunts, browsing the ambassador catalogue, managing their subscription, and accessing their profile across ENVOY products.',responsibilities:[{n:'Hunt discovery',d:'Browse published Indiana hunts by location, difficulty, and type.'},{n:'Ambassador access',d:'Browse catalogue, activate and configure personal ambassadors.'},{n:'Account self-service',d:'Register, manage profile, subscription, notification preferences.'},{n:'Activity history',d:'View past hunts, leaderboard positions, ambassador conversations.'}],flows:['User → Browser → Cloudflare CDN (static assets)','User login → Auth Service → JWT issued → portal access','User action → API Gateway → validated → module handler'],tech:['Next.js 15','React 19','Tailwind CSS v4','Auth.js v5']},
+
+  'b2b-portal':{zone:'Client Layer',color:'#00b4d8',name:'B2B Tenant Portal',desc:'Dedicated management portal for company administrators. Each company tenant gets its own isolated workspace. Admins manage staff, configure ambassador deployments, view analytics dashboards, and control billing — all scoped entirely to their organisation.',responsibilities:[{n:'Staff management',d:'Invite staff, assign RBAC roles, revoke access within the tenant.'},{n:'Ambassador management',d:'Browse catalogue, activate, configure, monitor ambassadors.'},{n:'Hunt access control',d:'Assign hunts to staff cohorts for team-building events.'},{n:'SSO configuration',d:'Connect company IdP (Azure AD, Okta) for staff sign-on.'}],flows:['Tenant Admin → SSO redirect → company IdP → SAML assertion → JWT','Admin configures ambassador → Config Engine → agent deployed'],tech:['Next.js 15','React 19','Tailwind CSS v4','samlify (SSO)']},
+
+  'mobile-app':{zone:'Client Layer',color:'#00b4d8',name:'Indiana Mobile App',desc:'The primary player experience for Indiana hunts. Mobile-first because gameplay is physical — players move through real locations, scan QR codes, use GPS, and submit photos. Designed for intermittent connectivity: hunt state is cached locally so poor signal does not break gameplay.',responsibilities:[{n:'Hunt participation',d:'Join a hunt, receive clues, submit answers, track progress.'},{n:'GPS validation',d:'App sends coordinates to Geo Service to validate proximity.'},{n:'QR scanning',d:'Native camera access to scan location-specific QR codes.'},{n:'Photo submission',d:'Capture and upload proof-of-task photos to Submission Service.'},{n:'Live leaderboard',d:'Real-time team and individual rankings via WebSocket.'}],flows:['Player joins hunt → WebSocket Gateway (persistent connection)','Player scans QR → ScanQR slice → QR Service validates → clue unlocked','GPS coords sent → Geo Service → within radius → challenge unlocked'],tech:['React Native','Expo','Socket.IO client','Camera + Location APIs']},
+
+  'admin-console':{zone:'Client Layer',color:'#00b4d8',name:'Admin Console',desc:'Internal tool for the ENVOY team only. Not accessible to any clients. Used to author all hunt content (clue sequences, locations, media), manage ambassador templates, oversee all tenants, configure platform settings, and handle support escalations.',responsibilities:[{n:'Hunt authoring',d:'Create hunts: locations, clues, puzzle types, QR generation, media.'},{n:'Ambassador templates',d:'Define base ambassador types with allowed customisation bounds.'},{n:'Tenant oversight',d:'View all tenants, handle escalations, override configs.'},{n:'Platform config',d:'Feature flags, plan definitions, notification templates.'}],flows:['ENVOY team → Admin Console → Content Management → Hunt Engine'],tech:['Next.js 15','Internal auth only','Platform Admin role required']},
+
+  'cloudflare':{zone:'Edge & Gateway',color:'#0096c7',name:'Cloudflare Edge',desc:'Global edge network sitting in front of all ENVOY traffic. Cloudflare has a Point of Presence in Kuala Lumpur, meaning Malaysian users get CDN delivery, TLS termination, and WAF protection with ~5ms latency to the nearest edge node.',responsibilities:[{n:'CDN',d:'Static assets (JS, CSS, fonts) and media served from KL edge PoP.'},{n:'WAF + DDoS',d:'Application firewall and volumetric attack protection.'},{n:'TLS termination',d:'Handles SSL certificates, HTTPS enforcement, HTTP/2.'},{n:'DNS',d:'Authoritative DNS with health-check based failover.'}],tech:['Cloudflare CDN','Cloudflare WAF','Cloudflare DNS','Cloudflare Tunnel (optional)']},
+
+  'r2':{zone:'Edge & Gateway',color:'#0096c7',name:'Cloudflare R2',desc:'S3-compatible object storage integrated directly with Cloudflare CDN. Zero egress fees — critical because Indiana hunts generate constant media reads (location images, QR codes) and the ambassador module serves knowledge base documents. Objects are served from the KL edge PoP.',responsibilities:[{n:'Hunt media',d:'Location images, clue images, QR code files.'},{n:'Player submissions',d:'Photo submissions from players (stored before moderation).'},{n:'Ambassador assets',d:'Avatar images, tenant-uploaded knowledge base documents.'},{n:'Generated exports',d:'Invoice PDFs, analytics exports, GDPR data packages.'}],tech:['Cloudflare R2','S3-compatible API','Presigned URLs','CDN delivery']},
+
+  'api-gateway':{zone:'Edge & Gateway',color:'#0096c7',name:'API Gateway',desc:'Single entry point for all client HTTP traffic. Every request from every client surface passes through here. Validates JWTs, extracts tenant context, enforces rate limits, and routes to the correct NestJS module handler. Services downstream never need to validate tokens — they trust gateway-injected headers.',responsibilities:[{n:'JWT validation',d:'Verifies tokens signed by Auth Service using RS256 public key.'},{n:'Tenant injection',d:'Extracts tenant_id from JWT, injects X-Tenant-Id header.'},{n:'Rate limiting',d:'Per-user and per-tenant sliding window limits on Valkey.'},{n:'Request routing',d:'Routes by path/method to the correct NestJS module.'}],flows:['Client request → Cloudflare → API Gateway → JWT validated → tenant context injected → module handler'],tech:['NestJS','Fastify adapter','jose (JWT verify)','Valkey (rate limits)']},
+
+  'ws-gateway':{zone:'Edge & Gateway',color:'#0096c7',name:'WebSocket Gateway',desc:'Manages persistent WebSocket connections for all real-time features. Indiana needs live leaderboard updates pushed to all players in a hunt session. Ambassador chat streams LLM tokens as they are generated. Socket.IO handles connection management, reconnection, and room-based broadcasting.',responsibilities:[{n:'Live leaderboard',d:'Push rank changes to all players in an active hunt session.'},{n:'Hunt progress events',d:'Broadcast clue unlocks and team updates instantly.'},{n:'Ambassador streaming',d:'Stream LLM response tokens to clients for typing-indicator feel.'},{n:'Sticky sessions',d:'NGINX ingress cookie affinity ensures clients reconnect to same pod.'}],tech:['Socket.IO','NestJS WebSocket adapter','NGINX sticky sessions','Valkey pub/sub (cross-pod broadcast)']},
+
+  'auth-service':{zone:'Identity & Auth',color:'#7b5ea7',name:'Auth Service',desc:'Central authentication orchestrator. All login flows route through here regardless of method — email, social OAuth, or SAML. Issues short-lived JWT access tokens and longer-lived refresh tokens. Manages MFA, session lifecycle, and force-logout capability.',responsibilities:[{n:'Token issuance',d:'Issues JWT access tokens (15min) and refresh tokens (7 days).'},{n:'Session management',d:'Tracks active sessions, enables force-logout, handles concurrency.'},{n:'MFA orchestration',d:'Optional TOTP second factor via authenticator app or email OTP.'},{n:'Provider delegation',d:'Routes to Email, Social, or SSO providers and normalises result.'}],flows:['Login attempt → Auth Service → provider → credential check → JWT issued','Refresh → Auth Service → token rotation → new JWT pair'],tech:['Auth.js v5','jose (JWT RS256)','TOTP library','bcrypt']},
+
+  'email-auth':{zone:'Identity & Auth',color:'#7b5ea7',name:'Email + Password',desc:'Standard credential authentication for B2C users and B2B staff whose company has not configured SSO. Passwords are stored only as bcrypt hashes — never plaintext. Brute-force protection via progressive lockout and CAPTCHA after threshold.',responsibilities:[{n:'Registration',d:'Collect email + password, verify email via confirmation link.'},{n:'Login',d:'Verify credential against bcrypt hash, issue session via Auth Service.'},{n:'Password reset',d:'Time-limited reset token (1 hour) sent to verified email.'},{n:'Account lockout',d:'Progressive lockout: 5 failures → 15min lock → escalating.'}],tech:['bcrypt (cost factor 12)','Auth.js v5','Resend (verification email)','Valkey (lockout counters)']},
+
+  'social-oauth':{zone:'Identity & Auth',color:'#7b5ea7',name:'Social OAuth',desc:'OAuth 2.0 PKCE flows for Google, Apple, and LinkedIn. Allows B2C users to sign up without creating a password. On first login, an ENVOY user account is created and linked to the social identity. If a matching email exists, the social provider is linked to the existing account.',responsibilities:[{n:'OAuth 2.0 PKCE',d:'Handles redirect, authorisation code exchange, and token verification.'},{n:'Account linking',d:'Links social identity to existing account if email matches.'},{n:'Profile seeding',d:'Pre-fills name and avatar from social provider on first login.'}],tech:['Auth.js v5','Google OAuth','Apple Sign-In','LinkedIn OAuth']},
+
+  'sso-saml':{zone:'Identity & Auth',color:'#7b5ea7',name:'SSO / SAML 2.0',desc:'Enterprise single sign-on for B2B tenants. Staff log in via their company identity provider (Azure AD, Okta, Google Workspace). The tenant admin configures their IdP metadata once in the B2B portal. All staff can then authenticate without ENVOY passwords. Just-in-time provisioning creates accounts on first login.',responsibilities:[{n:'SAML 2.0 SP',d:'ENVOY acts as Service Provider. Validates assertions from tenant IdP.'},{n:'IdP registry',d:'Stores per-tenant IdP metadata: certificates, login URL, entity ID.'},{n:'JIT provisioning',d:'Auto-creates ENVOY accounts for new staff on first SSO login.'},{n:'Group mapping',d:'Maps IdP groups to ENVOY RBAC roles (e.g. "admins" → Tenant Admin).'}],flows:['Staff visits B2B portal → SSO redirect → company IdP → SAML assertion → Auth Service → JWT with tenant context'],tech:['samlify','Auth.js v5','PostgreSQL (IdP config store)']},
+
+  'tenant-mgmt':{zone:'Identity & Auth',color:'#7b5ea7',name:'Tenant Management',desc:'Creates and manages B2B company workspaces. Every B2B client is a tenant — an isolated workspace with its own staff, configuration, data, and billing. This service is the source of truth for tenant existence and configuration.',responsibilities:[{n:'Tenant provisioning',d:'Creates workspace when a company signs up. Emits tenant.created event.'},{n:'Staff invitations',d:'Tenant admins invite staff by email. Manages pending invite lifecycle.'},{n:'Tenant configuration',d:'Stores logo, brand colours, SSO config, feature flags per tenant.'},{n:'Data isolation',d:'Ensures all tenant-scoped data includes tenant_id on every row.'}],flows:['Company signs up → Tenant Management provisions workspace → tenant.created event → Billing starts trial'],tech:['NestJS','PostgreSQL','BullMQ (async invite emails)']},
+
+  'rbac':{zone:'Identity & Auth',color:'#7b5ea7',name:'RBAC Engine',desc:'Role-based access control governing what every user can see and do across all ENVOY products. Roles are embedded in the JWT and checked at the gateway and within individual service handlers. Five roles cover all user types in the system.',responsibilities:[{n:'Role definitions',d:'Platform Admin · Tenant Admin · Tenant Staff · B2C Consumer · Player'},{n:'Permission matrix',d:'Maps roles to allowed actions per resource type per module.'},{n:'Dynamic checks',d:'Services query RBAC for permission decisions on sensitive operations.'},{n:'Audit logging',d:'Records permission grant/deny decisions with timestamp and context.'}],tech:['NestJS Guards','JWT role claims','PostgreSQL (permission matrix)']},
+
+  'user-profile':{zone:'Platform Core',color:'#2563eb',name:'User Profile Service',desc:'Maintains the canonical user record that spans all ENVOY products. A user can simultaneously be a B2C consumer, a B2B tenant staff member, and an Indiana player — all under one unified identity with product-specific attributes stored separately.',responsibilities:[{n:'Profile data',d:'Name, avatar, email, preferences, language, timezone.'},{n:'Cross-product links',d:'Connects user to their hunts, ambassadors, and subscriptions.'},{n:'Privacy controls',d:'Manages consent, data export requests (GDPR), and account deletion.'}],tech:['NestJS','PostgreSQL','Drizzle ORM']},
+
+  'notification':{zone:'Platform Core',color:'#2563eb',name:'Notification Service',desc:'Single service for all user-facing notifications across all channels. Services publish notification events to the Message Bus; this service consumes them and delivers via the appropriate channel based on user preferences.',responsibilities:[{n:'Push notifications',d:'Mobile push via APNs (iOS) and FCM (Android). Hunt alerts, clue unlocks.'},{n:'Email notifications',d:'Welcome, billing receipts, hunt invitations, ambassador summaries.'},{n:'In-app alerts',d:'Real-time bell notifications in web and mobile portals.'},{n:'Preferences',d:'Users control which channels and event types they receive.'}],tech:['NestJS','Resend (email)','APNs','FCM','BullMQ','Valkey Streams']},
+
+  'media-service':{zone:'Platform Core',color:'#2563eb',name:'Media Service',desc:'Centralised handling for all binary media. Coordinates upload, processing, storage, and delivery for both outbound platform media and inbound user submissions. Uses presigned URLs for direct client-to-storage uploads, bypassing the API gateway for large files.',responsibilities:[{n:'Presigned URLs',d:'Generates signed upload URLs for direct R2 uploads from mobile.'},{n:'Image processing',d:'Resize, compress, and generate thumbnails for uploaded images.'},{n:'QR code generation',d:'Creates signed QR code images for Indiana hunt locations.'},{n:'Moderation',d:'First-pass AI content scan on player photo submissions.'}],tech:['NestJS','Cloudflare R2','Sharp (image processing)','AI moderation API']},
+
+  'content-mgmt':{zone:'Platform Core',color:'#2563eb',name:'Content Management',desc:'Internal CMS used exclusively by the ENVOY team via the Admin Console. Source of truth for all published hunt content and ambassador templates. Implements a Draft → Review → Published workflow for all content types.',responsibilities:[{n:'Hunt authoring',d:'Create hunt definitions: locations, clues, media, timing, difficulty.'},{n:'Ambassador templates',d:'Define base ambassador types with allowed customisation parameters.'},{n:'Publishing workflow',d:'Draft → Review → Published states with internal approval gates.'},{n:'Localisation',d:'Multi-language content storage for hunt text and ambassador personas.'}],tech:['NestJS','PostgreSQL (content store)','Drizzle ORM']},
+
+  'search':{zone:'Platform Core',color:'#2563eb',name:'Search Service',desc:'Provides search across the platform for both users and internal use. Indexes hunt listings and the ambassador catalogue. Listens to content events on the Message Bus and keeps the search index up to date as content is published or updated.',responsibilities:[{n:'Hunt search',d:'Full-text and faceted search: name, location, difficulty, challenge type.'},{n:'Ambassador search',d:'Search and filter available ambassadors by category and capability.'},{n:'Geo-search',d:'Find hunts within a radius of a given GPS location.'},{n:'Index sync',d:'Consumes content events from Message Bus to stay current.'}],tech:['NestJS','PostgreSQL full-text search (early)','Typesense (scale option)']},
+
+  'analytics':{zone:'Platform Core',color:'#2563eb',name:'Analytics Service',desc:'Collects and aggregates platform-wide behavioural events. Powers dashboards for the ENVOY team and for B2B tenant admins. Consumes events from the Message Bus and pre-computes rollups for dashboard performance.',responsibilities:[{n:'Event ingestion',d:'Consumes: hunt.started, clue.completed, ambassador.invoked, payment.received.'},{n:'Aggregation',d:'Pre-computes daily/weekly rollups. Stores in read-optimised tables.'},{n:'Tenant dashboards',d:'Engagement and usage data scoped to each tenant workspace.'},{n:'Platform dashboards',d:'ENVOY-level product and business metrics for the internal team.'}],tech:['NestJS','PostgreSQL (analytics schema)','Valkey Streams consumer']},
+
+  'hunt-engine':{zone:'Indiana',color:'#d97706',name:'Hunt Engine',desc:'Core orchestrator for the Indiana product. Manages the full lifecycle of every treasure hunt — from publishing by the ENVOY team through a player completing it. All other Indiana services are coordinated through this service.',responsibilities:[{n:'Hunt lifecycle',d:'Draft → Published → Active → Completed → Archived state machine.'},{n:'Player enrolment',d:'Validates access (entitlement check), creates hunt session.'},{n:'Progress tracking',d:'Tracks which clues each player and team has completed.'},{n:'Completion handling',d:'Detects completion, triggers reward flow via event bus.'}],flows:['Player joins → Hunt Engine → Session Manager creates session → Clue Service serves first clue','Clue completed → Hunt Engine advances progress → emits hunt.completed if finished'],tech:['NestJS','PostgreSQL','BullMQ','Valkey Streams']},
+
+  'clue-service':{zone:'Indiana',color:'#d97706',name:'Clue & Challenge Service',desc:'Manages the content and validation logic of individual clues within a hunt. Supports all four challenge types and enforces sequential unlock rules. Provides hint management with configurable penalty points.',responsibilities:[{n:'Clue sequencing',d:'Enforces order and unlock conditions (clue N requires clue N-1 complete).'},{n:'Challenge types',d:'GPS proximity · QR scan · Photo submission · Digital puzzle.'},{n:'Hint system',d:'Timed or on-demand hints. Configurable point penalty per hint.'},{n:'Validation',d:'Checks player answers. Tolerant matching for text puzzle types.'}],tech:['NestJS','PostgreSQL','Geo Service (GPS)','QR Service (scan)']},
+
+  'geo-service':{zone:'Indiana',color:'#d97706',name:'Geolocation Service',desc:'Validates that a player is physically present at a clue location before it can be unlocked. Mobile app sends GPS coordinates; this service performs a server-side spatial query to confirm proximity. Clients never decide if a location check passes.',responsibilities:[{n:'Proximity validation',d:'Confirms player within configured radius (e.g. 20m) of clue location.'},{n:'Spatial storage',d:'Stores GPS coordinates for each clue in PostGIS spatial index.'},{n:'Spoofing detection',d:'Flags implausible location changes (teleport detection heuristic).'},{n:'Location privacy',d:'Coordinates validated and discarded — not stored permanently per player.'}],tech:['NestJS','PostgreSQL + PostGIS','ST_DWithin spatial query']},
+
+  'qr-service':{zone:'Indiana',color:'#d97706',name:'QR Code Service',desc:'Generates and validates unique signed QR codes for physical hunt locations. Each code encodes a HMAC-signed token that proves the player was physically at that location. Replay prevention ensures the same scan cannot be submitted twice.',responsibilities:[{n:'QR generation',d:'Creates signed, location-specific QR code image. Stored in R2 via CDN.'},{n:'Scan validation',d:'Verifies HMAC signature, confirms token matches expected clue, not replayed.'},{n:'Replay prevention',d:'Records scan timestamp in Valkey to block duplicate submissions.'},{n:'One-time option',d:'Codes configurable as single-use (team events) or reusable.'}],tech:['NestJS','HMAC-SHA256 signing','Valkey (replay store)','Cloudflare R2 (QR images)']},
+
+  'submission-service':{zone:'Indiana',color:'#d97706',name:'Submission Service',desc:'Handles player photo and media submissions as proof of task completion. Routes through AI moderation for a first pass, then optionally to the ENVOY team review queue. Manages the full submission lifecycle including rejection and resubmission.',responsibilities:[{n:'Upload coordination',d:'Issues presigned R2 URL for direct upload from mobile camera.'},{n:'AI moderation',d:'Automated first pass: correct context, appropriate content, not stock photo.'},{n:'Review workflow',d:'Auto-approve on clean AI pass, or queue for ENVOY team review.'},{n:'Rejection handling',d:'Notifies player with rejection reason. Allows resubmission.'}],flows:['Player captures photo → Submission Service → presigned URL → R2 upload → AI moderation → approve or review queue'],tech:['NestJS','Cloudflare R2','AI moderation API','BullMQ (review queue)']},
+
+  'gamification':{zone:'Indiana',color:'#d97706',name:'Gamification Engine',desc:'The rewards and motivation layer for Indiana. Awards points, manages badges and achievements, maintains real-time leaderboards using Valkey sorted sets, and handles reward distribution at hunt completion.',responsibilities:[{n:'Points system',d:'Configurable points per clue, speed bonuses, hint penalties.'},{n:'Badges & achievements',d:'Milestone rewards: first hunt, streak completions, explorer badges.'},{n:'Real-time leaderboard',d:'Sorted sets in Valkey. Atomic ZADD updates. WS broadcast on change.'},{n:'Completion rewards',d:'Prize codes, vouchers, certificates. Extensible reward type registry.'}],flows:['clue.completed event → Gamification Engine → ZADD leaderboard → WebSocket Gateway broadcasts to session'],tech:['NestJS','Valkey sorted sets (ZADD)','Socket.IO (WS broadcast)','BullMQ']},
+
+  'team-service':{zone:'Indiana',color:'#d97706',name:'Team Service',desc:'Enables group play for Indiana hunts. B2B tenants use this heavily for corporate team-building events. Teams share a single hunt session — any team member completing a challenge advances progress for the whole team.',responsibilities:[{n:'Team formation',d:'Create team, invite players via code or link.'},{n:'Shared progress',d:'All members see same clue state. Any member can complete for team.'},{n:'Team chat',d:'In-hunt messaging between team members via WebSocket.'},{n:'Team leaderboard',d:'Aggregated team scores ranked against other teams in same event.'}],tech:['NestJS','PostgreSQL (team records)','Socket.IO (team chat rooms)']},
+
+  'session-manager':{zone:'Indiana',color:'#d97706',name:'Session Manager',desc:'Tracks the state of every active hunt session. A session is created when a player or team begins a hunt. State is held in Valkey for fast access, with periodic persistence to PostgreSQL for durability. Handles time limits, pause/resume, and graceful expiry.',responsibilities:[{n:'Session creation',d:'Initialises session with starting clue and player state on hunt join.'},{n:'State persistence',d:'Active session in Valkey (fast). Periodic flush to PostgreSQL (durable).'},{n:'Time limits',d:'Enforces per-hunt time limits. Alerts player as deadline approaches.'},{n:'Pause & resume',d:'Allows pausing (where hunt config permits) and resuming later.'},{n:'Expiry',d:'Marks abandoned sessions expired after configured inactivity period.'}],tech:['NestJS','Valkey (session state)','PostgreSQL (durable store)','BullMQ (expiry jobs)']},
+
+  'catalogue':{zone:'Ambassadors',color:'#059669',name:'Ambassador Catalogue',desc:'The storefront for Digital Ambassadors. Clients browse available ambassador types — each has a name, description, example capabilities, use cases, and pricing. Acts as an app store for AI agents. Feeds directly into the activation and billing flows.',responsibilities:[{n:'Ambassador listings',d:'All available types with capability descriptions and category tags.'},{n:'Filtering',d:'Browse by function: HR, IT Helpdesk, Onboarding, Customer Service.'},{n:'Pricing display',d:'Shows plan-based pricing or usage credits required to activate.'},{n:'Preview',d:'Live demo interaction so clients can test before activating.'}],tech:['NestJS','PostgreSQL (catalogue data)','Next.js (catalogue UI)']},
+
+  'config-engine':{zone:'Ambassadors',color:'#059669',name:'Configuration Engine',desc:'Allows clients to customise their activated ambassadors within guardrails set by the ENVOY team. Template-based: the ENVOY team defines what can and cannot be changed per ambassador type. Validates all client configuration against the template bounds before saving.',responsibilities:[{n:'Template customisation',d:'Clients adjust: persona name, tone, scope, knowledge base, integrations.'},{n:'Guardrail enforcement',d:'Validates client config stays within ENVOY-defined template bounds.'},{n:'Config versioning',d:'Saves configuration history. Clients can revert to a previous version.'},{n:'Integration config',d:'Clients connect their MCP tools (Slack, Google Calendar) here.'}],tech:['NestJS','PostgreSQL (config store)','JSON Schema (validation)']},
+
+  'agent-runtime':{zone:'Ambassadors',color:'#059669',name:'Agent Runtime',desc:'The execution engine for deployed ambassadors. Manages the full agentic loop for every user interaction: assembles context, calls the LLM via the Vercel AI SDK adapter, handles tool calls via the MCP layer, streams responses, and coordinates memory updates.',responsibilities:[{n:'Context assembly',d:'System prompt + KB chunks (RAG) + conversation history + user message + tool schemas.'},{n:'LLM call',d:'Calls Claude Sonnet via Vercel AI SDK. Streams tokens via WebSocket.'},{n:'Tool execution',d:'Routes tool calls to MCP Layer. Injects results. Continues loop.'},{n:'Timeout & fallback',d:'Circuit breaker on LLM calls. Safe canned response on provider failure.'}],flows:['Message received → Guardrails (input) → Memory retrieval → Context assembled → LLM call → tool calls if needed → Guardrails (output) → response streamed → memory stored'],tech:['NestJS','Vercel AI SDK','Anthropic API (Claude Sonnet)','MCP TypeScript SDK']},
+
+  'mcp-layer':{zone:'Ambassadors',color:'#059669',name:'MCP Integration Layer',desc:'Connects ambassadors to external tools and systems via the Model Context Protocol. ENVOY hosts built-in MCP servers; tenants register their own. Each ambassador deployment has a permission-scoped tool registry — agents cannot call tools outside their configured permissions.',responsibilities:[{n:'Built-in tools',d:'Web search, document reader, calendar access, email (ENVOY-hosted MCP servers).'},{n:'Tenant connections',d:'Slack, Google Workspace, HR systems registered by tenant admin.'},{n:'Tool registry',d:'Per-ambassador allowed tool list. Agent runtime sees only permitted tools.'},{n:'OAuth management',d:'OAuth refresh tokens for external connections stored in Secret Management.'},{n:'A2A routing',d:'Agent-to-Agent protocol: one ambassador delegates to another.'}],tech:['MCP TypeScript SDK','OAuth 2.0','Secret Management (token store)']},
+
+  'memory-service':{zone:'Ambassadors',color:'#059669',name:'Memory Service',desc:'Gives ambassadors persistent memory across conversations. Without this, every conversation starts from scratch. With it, ambassadors remember past interactions, user preferences, and accumulated tenant knowledge.',responsibilities:[{n:'Short-term memory',d:'Conversation history for current session. Held in Valkey for fast access.'},{n:'Long-term memory',d:'Remembered facts about users. Retrieved at session start.'},{n:'Tenant knowledge base',d:'Tenant-uploaded documents embedded as vectors in Qdrant per tenant namespace.'},{n:'RAG retrieval',d:'On each invocation: semantic search Qdrant → relevant chunks → injected into context.'}],tech:['Qdrant (vector store)','Valkey (short-term)','Anthropic Embeddings API','NestJS']},
+
+  'guardrails':{zone:'Ambassadors',color:'#059669',name:'Guardrails & Safety',desc:'Cross-cutting safety layer applied to every ambassador interaction. Runs before inputs reach the LLM and after outputs are returned. Ensures ambassadors stay within their defined scope, produce safe content, and escalate when human handoff is needed.',responsibilities:[{n:'Input filtering',d:'Prompt injection detection, off-scope request classification.'},{n:'Output filtering',d:'Harmful content filter, confidential data leak scan.'},{n:'Scope enforcement',d:'Agent may only call tools within its configured permission set.'},{n:'Escalation',d:'Detects situations requiring human handoff, routes accordingly.'},{n:'Audit logging',d:'All guardrail decisions logged to Ambassador Analytics.'}],tech:['NestJS middleware','Custom classifier','Ambassador Analytics (audit log)']},
+
+  'amb-mgmt':{zone:'Ambassadors',color:'#059669',name:'Management Dashboard',desc:'Operational view for tenant admins after deploying ambassadors. Shows all active ambassadors with real-time status, provides searchable conversation logs for audit, displays performance metrics, and exposes runtime controls.',responsibilities:[{n:'Ambassador list',d:'All deployed ambassadors with status: online / offline / error.'},{n:'Conversation logs',d:'Full searchable audit log of all interactions within the tenant.'},{n:'Performance metrics',d:'Response time, task completion rate, error rate, cost per interaction.'},{n:'Runtime controls',d:'Pause, resume, or temporarily disable without losing configuration.'}],tech:['Next.js 15 (UI)','NestJS (API)','Ambassador Analytics (data source)']},
+
+  'amb-analytics':{zone:'Ambassadors',color:'#059669',name:'Ambassador Analytics',desc:'Observability and reporting specific to ambassador operations. Tracks every interaction with full metadata for both the internal ENVOY platform analytics and the per-tenant Management Dashboard.',responsibilities:[{n:'Interaction logging',d:'Every conversation turn with: tenant, ambassador, duration, tools used.'},{n:'Token cost tracking',d:'LLM token consumption per interaction for cost attribution per tenant.'},{n:'Performance metrics',d:'Latency, error rates, fallback rates, guardrail trigger rates.'},{n:'Prompt tracing',d:'Prompt + context snapshots stored in Langfuse for debugging.'}],tech:['Langfuse (AI traces)','PostgreSQL (metrics)','Valkey Streams consumer']},
+
+  'plan-entitlement':{zone:'Billing',color:'#be185d',name:'Plan & Entitlement Service',desc:'Single source of truth for what each client is entitled to do on ENVOY. Every feature access check — can this tenant activate another ambassador? is this hunt available on their plan? — routes through this service. Results are cached in Valkey with 60s TTL.',responsibilities:[{n:'Plan definitions',d:'Tiers: features included, seat limits, ambassador slots, hunt access.'},{n:'Entitlement checks',d:'isAllowed(tenant_id, action) — the gate before every billable action.'},{n:'Feature flags',d:'Per-tenant flags for gradual rollout and enterprise agreements.'},{n:'Quota tracking',d:'Tracks consumption vs limits. Alerts approaching thresholds.'}],flows:['Feature handler → isAllowed(tenant_id, action) → Valkey cache → PostgreSQL if miss → allow/403'],tech:['NestJS','PostgreSQL','Valkey (60s TTL cache)']},
+
+  'payment-gateway':{zone:'Billing',color:'#be185d',name:'Payment Gateway',desc:'Stripe integration layer. ENVOY never stores raw card data — all payment details are managed by Stripe. ENVOY stores only Stripe customer IDs and subscription IDs. Handles incoming payment events via Stripe webhooks with idempotency.',responsibilities:[{n:'Payment methods',d:'Stripe-vaulted payment methods. No raw card data in ENVOY databases.'},{n:'Charge processing',d:'One-time charges and recurring billing initiated via Stripe API.'},{n:'Webhook handler',d:'Processes: payment_intent.succeeded, invoice.payment_failed, etc.'},{n:'Retry logic',d:'Stripe handles dunning. ENVOY reacts to status events via webhook.'}],tech:['Stripe API','Stripe Webhooks','NestJS','Stripe.js (client tokenisation)']},
+
+  'subscription-service':{zone:'Billing',color:'#be185d',name:'Subscription Service',desc:'Manages the full lifecycle of every client subscription. Coordinates between Plan & Entitlement, Payment Gateway, and Notification Service to keep access in sync with payment status.',responsibilities:[{n:'Lifecycle states',d:'Trial → Active → Past-due → Suspended → Cancelled.'},{n:'Plan changes',d:'Immediate upgrades (prorated). End-of-cycle downgrades.'},{n:'Trial management',d:'Starts trial on signup, tracks expiry, converts or expires access.'},{n:'Cancellation',d:'Schedules end-of-period access termination on cancellation request.'}],tech:['NestJS','Stripe Billing','PostgreSQL','BullMQ (lifecycle jobs)']},
+
+  'usage-metering':{zone:'Billing',color:'#be185d',name:'Usage Metering',desc:'Tracks real-time consumption of metered resources across the platform. Listens to the Message Bus for billable events and maintains up-to-date counters for both quota enforcement and usage-based billing.',responsibilities:[{n:'Event consumption',d:'Listens: hunt.session.started, ambassador.interaction, media.uploaded.'},{n:'Real-time counters',d:'Updates Valkey counters atomically for fast quota checks.'},{n:'Billing aggregation',d:'Rolls up usage for billing periods. Feeds Stripe for metered invoicing.'},{n:'Quota alerts',d:'Notifies tenants and ENVOY when approaching plan limits.'}],tech:['NestJS','Valkey (counters)','Valkey Streams (events)','Stripe Metered Billing']},
+
+  'invoice-service':{zone:'Billing',color:'#be185d',name:'Invoice Service',desc:'Generates professional PDF invoices for B2B tenants. Enterprise finance teams need formal invoices with PO numbers, VAT/tax IDs, and itemised line items. Available in the B2B portal for download and emailed to the billing contact.',responsibilities:[{n:'PDF generation',d:'Itemised invoice: seats, ambassador slots, overage, taxes.'},{n:'Tax handling',d:'Correct tax rates by tenant jurisdiction and entity type.'},{n:'Multi-currency',d:'Invoice in tenant billing currency. Exchange rates from Stripe.'},{n:'Delivery',d:'Email to billing contact via Resend. Stored in R2 for portal download.'}],tech:['NestJS','PDF generation library','Resend','Cloudflare R2','Stripe tax API']},
+
+  'postgres':{zone:'Infrastructure',color:'#64748b',name:'PostgreSQL 16',desc:'Primary relational database. Stores all structured, transactional domain data: users, tenants, hunts, clues, ambassador configurations, billing records, subscriptions, invoices. Row-level security enforces tenant isolation at the database level as a backstop.',responsibilities:[{n:'Domain data',d:'Users, tenants, hunts, clues, ambassadors, subscriptions, invoices.'},{n:'ACID transactions',d:'Billing operations and entitlement updates require atomic transactions.'},{n:'RLS multi-tenancy',d:'Row-level security policy: tenant_id = current_setting(app.tenant_id).'},{n:'PostGIS extension',d:'Geospatial index for Indiana clue location proximity queries.'},{n:'Read replicas',d:'Separate replicas for analytics queries and reporting dashboards.'}],tech:['PostgreSQL 16','PostGIS extension','Drizzle ORM','RDS Multi-AZ (production)','pgBouncer (connection pooling)']},
+
+  'valkey':{zone:'Infrastructure',color:'#64748b',name:'Valkey',desc:'Open-source Redis fork (Linux Foundation, 2024) with identical API. High-speed in-memory cache for all sub-millisecond data: hunt sessions, JWT sessions, real-time leaderboard sorted sets, rate-limit counters, and entitlement cache results.',responsibilities:[{n:'Hunt sessions',d:'Active session state. AOF persistence ensures survival of restarts.'},{n:'Leaderboards',d:'Sorted sets (ZADD/ZRANGE). Atomic updates on every point award.'},{n:'Rate limits',d:'Sliding window counters for API gateway rate limiting per tenant.'},{n:'Entitlement cache',d:'60s TTL cache for Plan & Entitlement results.'},{n:'Pub/Sub',d:'Cross-pod WebSocket message broadcast for leaderboard events.'}],tech:['Valkey (Redis-compatible)','AOF persistence','Cluster mode (production)','ElastiCache (AWS) or Memorystore (GCP)']},
+
+  'qdrant':{zone:'Infrastructure',color:'#64748b',name:'Qdrant',desc:'Self-hosted vector database for all embedding-based features. Runs as a Kubernetes StatefulSet with persistent volumes. Each tenant has an isolated collection namespace — cross-tenant vector searches are architecturally impossible.',responsibilities:[{n:'Ambassador KB',d:'Per-tenant knowledge base embeddings from uploaded documents.'},{n:'Long-term memory',d:'User preference and fact embeddings for ambassador personalisation.'},{n:'Semantic search',d:'Semantic hunt discovery (find hunts similar in vibe, not keywords).'},{n:'RAG retrieval',d:'ANN search on every ambassador invocation to find relevant context.'}],tech:['Qdrant','Anthropic Embeddings API','StatefulSet + PVC (Kubernetes)','Per-tenant collection namespaces']},
+
+  'message-bus':{zone:'Infrastructure',color:'#64748b',name:'Message Bus',desc:'Async communication backbone. Services publish events when things happen; other services subscribe and react independently. Decouples modules from each other. Events are durable — a service restart does not miss events.',responsibilities:[{n:'Core events',d:'hunt.completed · clue.unlocked · ambassador.invoked · payment.received · tenant.created'},{n:'At-least-once delivery',d:'Consumer acknowledgement. Failed processing retried automatically.'},{n:'Fan-out',d:'Multiple services consume the same event independently.'},{n:'Dead letter queue',d:'Events that fail after max retries → DLQ for investigation.'},{n:'7-day retention',d:'Services that were down replay missed events on recovery.'}],tech:['Valkey Streams (Stage 1-2)','Kafka / Redpanda (Stage 3 at scale)','BullMQ (job queues)']},
+
+  'observability':{zone:'Infrastructure',color:'#64748b',name:'Observability Stack',desc:'Platform-wide operational visibility spanning traditional application observability and AI-specific tracing needed for the ambassador layer.',responsibilities:[{n:'Distributed tracing',d:'Trace a request across all services. Identify latency bottlenecks.'},{n:'Metrics',d:'Per-service: request rate, error rate, latency p50/p95/p99.'},{n:'Structured logging',d:'JSON logs from all services. Centralised in Loki. Full-text search.'},{n:'AI tracing',d:'Langfuse: prompt inputs, token counts, tool calls, cost per interaction.'},{n:'Alerting',d:'PagerDuty or similar. Alerts on error rate spikes and latency SLO breaches.'}],tech:['OpenTelemetry (OTel)','Grafana','Grafana Tempo (traces)','Loki (logs)','Langfuse (AI traces)']},
+
+  'secrets':{zone:'Infrastructure',color:'#64748b',name:'Secret Management',desc:'Centralised, auditable storage for all secrets and credentials. No service stores secrets in environment variables or config files — they fetch from here at startup. Every access is logged.',responsibilities:[{n:'LLM keys',d:'Anthropic API key. Rotated on schedule.'},{n:'Payment keys',d:'Stripe secret key and webhook signing secrets.'},{n:'SSO certs',d:'Per-tenant SAML signing certificates stored per tenant.'},{n:'OAuth tokens',d:'Refresh tokens for tenant MCP tool connections (Slack, Google).'},{n:'Audit log',d:'Every secret access logged with requesting service and timestamp.'}],tech:['AWS SSM Parameter Store / KMS','Kubernetes secrets (sealed)','HashiCorp Vault (alternative)']},
+
+  'kubernetes':{zone:'Infrastructure',color:'#64748b',name:'Kubernetes Cluster',desc:'Container orchestration for the production Stage 3 deployment. Single primary cluster in the KL region with 3 Availability Zones. Managed control plane (EKS / AKS / ACK depending on cloud provider chosen).',responsibilities:[{n:'API pods',d:'3+ NestJS API replicas. HPA scales on CPU/RPS.'},{n:'Worker pods',d:'BullMQ consumers. Autoscaled by queue depth.'},{n:'WebSocket pods',d:'Socket.IO with NGINX sticky session routing.'},{n:'Qdrant StatefulSet',d:'Persistent vector store in cluster.'},{n:'VPC isolation',d:'Public / private / data subnets. No direct internet to data tier.'}],tech:['EKS / AKS / ACK','NGINX ingress','HPA + VPA','Velero (cluster backups)','Terraform (IaC)']},
+
+  'cicd':{zone:'Infrastructure',color:'#64748b',name:'CI/CD Pipeline',desc:'Automated build, test, and deployment pipeline from code commit to production. Enforces quality gates — boundary lint, type check, and test failures block deployment. Same Docker image runs in every environment from local to production.',responsibilities:[{n:'On PR',d:'Biome lint, TypeScript check, boundary import lint, Vitest tests.'},{n:'On merge to main',d:'Build Docker image, push to registry, deploy to Contabo staging.'},{n:'On release tag',d:'Deploy to production Kubernetes via kubectl apply or Helm upgrade.'},{n:'Health check',d:'Post-deploy health endpoint check. Automatic rollback if failing.'},{n:'Same image',d:'Identical Docker image in staging and production — no rebuild.'}],tech:['GitHub Actions','GitHub Container Registry (GHCR)','Docker','kubectl / Helm','Terraform']},
+};
+
+function openPanel(id) {
+  const d = DATA[id];
+  if (!d) return;
+
+  // Clear previous selection
+  document.querySelectorAll('.node.selected,.product-node.selected,.infra-node.selected').forEach(n => n.classList.remove('selected'));
+  // Select clicked
+  const el = document.querySelector(`[onclick="openPanel('${id}')"]`);
+  if (el) el.classList.add('selected');
+
+  const zoneEl = document.getElementById('panelZone');
+  zoneEl.innerHTML = `<span class="panel-zone-dot" style="background:${d.color}"></span><span style="color:${d.color}">${d.zone}</span>`;
+  document.getElementById('panelName').textContent = d.name;
+
+  let html = `<div class="panel-section">
+    <div class="panel-section-title">Purpose</div>
+    <p class="panel-desc">${d.desc}</p>
+  </div>`;
+
+  if (d.responsibilities && d.responsibilities.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Responsibilities</div>
+      <ul class="panel-list">`;
+    d.responsibilities.forEach(r => {
+      html += `<li><strong>${r.n}</strong>${r.d}</li>`;
+    });
+    html += `</ul></div>`;
+  }
+
+  if (d.flows && d.flows.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Key data flows</div>
+      <div class="flow-list">`;
+    d.flows.forEach((f,i) => {
+      html += `<div class="flow-item"><span class="flow-num">${i+1}</span><span>${f}</span></div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  if (d.tech && d.tech.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Technology</div>
+      <div class="tech-pills">`;
+    d.tech.forEach(t => { html += `<span class="tech-pill">${t}</span>`; });
+    html += `</div></div>`;
+  }
+
+  document.getElementById('panelBody').innerHTML = html;
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  document.querySelectorAll('.node.selected,.product-node.selected,.infra-node.selected').forEach(n => n.classList.remove('selected'));
+}
+
+function filterZone(zone, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.zone,.product-zone').forEach(z => {
+    if (zone === 'all') {
+      z.classList.remove('dimmed');
+    } else {
+      const zz = z.getAttribute('data-zone');
+      z.classList.toggle('dimmed', zz !== zone);
+    }
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closePanel();
+});
+</script>
+</body>
+</html>
